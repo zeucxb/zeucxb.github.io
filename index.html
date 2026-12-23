@@ -166,6 +166,30 @@ h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.03em;line-height:1.1;margin:1
 .store>span{display:flex;flex-direction:column;line-height:1.1;font-weight:700;font-size:.92rem}
 .store small{font-size:.64rem;font-weight:500;opacity:.8;letter-spacing:.02em}
 .feat{margin-top:32px;max-width:760px}
+.yt{position:relative;overflow:hidden}
+.yt::before{content:"";position:absolute;top:-120px;right:-160px;width:420px;height:420px;border-radius:50%;background:#ff3b3b;filter:blur(120px);opacity:.12;pointer-events:none}
+.yt-stats{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.yt-stats>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px;min-width:120px}
+.yt-stats b{display:block;font-size:1.6rem;letter-spacing:-.02em;line-height:1.1}
+.yt-stats span{color:var(--muted);font-size:.85rem}
+.vids{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:28px;position:relative}
+.vid{display:flex;flex-direction:column;gap:8px;text-decoration:none;min-width:0}
+.vid-thumb{position:relative;display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;background:var(--bg2)}
+.vid-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.vid:hover .vid-thumb img{transform:scale(1.06)}
+.vid-play{position:absolute;left:50%;top:50%;width:52px;height:36px;margin:-18px 0 0 -26px;border-radius:10px;background:rgba(255,0,0,.88);opacity:.9;transition:transform .25s}
+.vid-play::after{content:"";position:absolute;left:21px;top:10px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
+.vid:hover .vid-play{transform:scale(1.1)}
+.vid-len{position:absolute;right:8px;bottom:8px;font-size:.72rem;font-weight:700;color:#fff;background:rgba(0,0,0,.75);padding:2px 6px;border-radius:6px}
+.vid-tag{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.vid b{font-size:.95rem;line-height:1.35}
+.vid:hover b{color:var(--accent)}
+.yt-series{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.yt-series span{font-size:.82rem;border:1px solid var(--line);padding:5px 12px;border-radius:999px;background:var(--bg2);color:var(--muted)}
+.yt-cta{margin-top:22px}
+.store.yt-btn{background:#ff0033;border-color:#ff0033;color:#fff;--a:#ff0033}
+@media (max-width:860px){.vids{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.vids{grid-template-columns:1fr}}
 .store.soon{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:default}
 .store.soon:hover{transform:none;box-shadow:none}
 /* education */
@@ -194,6 +218,18 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 .langs button{border:0;background:transparent;color:var(--muted);padding:7px 10px;font-size:.78rem;font-weight:700;cursor:pointer;letter-spacing:.04em}
 .langs button.on{background:var(--grad);color:#fff}
 .cvnav .short{display:none}
+@media (max-width:860px){
+  nav .wrap{flex-wrap:nowrap;gap:10px}
+  .links{flex-wrap:nowrap;gap:8px}
+  .links a.contact{display:none}
+  .links a.keep,.langs,#theme{height:34px}
+  .links a.keep{display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text)}
+  .langs{align-items:stretch}
+  .langs button{display:flex;align-items:center}
+  #theme{width:34px;flex:none;display:grid;place-items:center;padding:0}
+  .cvnav .full{display:none}
+  .cvnav .short{display:inline}
+}
 @media (max-width:480px){
   nav .wrap{padding:0 8px;gap:6px}
   .logo{font-size:.92rem}
@@ -219,6 +255,10 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 .cv-actions{margin:8px 0 18px}
 .cv-contact a{color:var(--accent)}
 #curriculo{border-top:1px solid var(--line)}
+#cvroot{max-height:560px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+#cvroot.open{max-height:none;-webkit-mask-image:none;mask-image:none}
+.cv-more{margin-top:14px}
+.cv-more .btn{cursor:pointer;color:var(--text);font:inherit;font-weight:600}
 .scroll{display:flex;flex-direction:column;align-items:center}
 .item.first .card{border-color:var(--accent2);background:linear-gradient(135deg,color-mix(in srgb,var(--accent2) 12%,var(--card)),var(--card))}
 .item.first::before{border-color:var(--accent2)}
@@ -228,11 +268,12 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 @media print{
   @page{size:A4;margin:12mm 13mm 12mm}
   html,body{background:#fff!important;color:#111!important;overflow:visible!important;max-width:none!important;font-size:10pt!important;line-height:1.32!important}
-  nav,#progress,.hero,#sobre,#trajetoria,#skills,#comunidade,#formacao,#contato,footer,.noprint{display:none!important}
+  nav,#progress,.hero,#projetos,#youtube,#sobre,#trajetoria,#skills,#comunidade,#formacao,#contato,footer,.noprint{display:none!important}
   .reveal,.item{opacity:1!important;transform:none!important}
   #curriculo{display:block!important;padding:0!important;background:#fff!important;border:none!important}
   #curriculo .wrap{max-width:none!important;padding:0!important}
   #cvroot section{padding:0!important;margin:0!important}
+  #cvroot{max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
   #cvroot,#cvroot *{background:transparent!important;box-shadow:none!important;color:#111!important}
   #cvroot h1{font-size:18pt!important;line-height:1.15!important;margin:0 0 2pt!important;letter-spacing:0!important;color:#111!important}
   #cvroot h2{font-size:11pt!important;color:#1e3a5f!important;border-bottom:0.6pt solid #1e3a5f!important;padding:0 0 1pt!important;margin:9pt 0 3pt!important;letter-spacing:.03em!important;text-transform:none!important;font-weight:700!important;break-after:avoid;page-break-after:avoid}
@@ -251,7 +292,7 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 <nav><div class="wrap">
   <a href="#top" class="logo mono">&lt;eliseu/&gt;</a>
   <div class="links">
-    <a href="#projetos" data-n="0"></a><a href="#sobre" data-n="1"></a><a href="#trajetoria" data-n="2"></a><a href="#skills" data-n="3"></a><a href="#comunidade" data-n="4"></a><a href="#formacao" data-n="5"></a><a href="#curriculo" class="keep cvnav" data-n="6"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="7"></a>
+    <a href="#projetos" data-n="0"></a><a href="#youtube" data-n="1"></a><a href="#sobre" data-n="2"></a><a href="#trajetoria" data-n="3"></a><a href="#skills" data-n="4"></a><a href="#comunidade" data-n="5"></a><a href="#formacao" data-n="6"></a><a href="#curriculo" class="keep cvnav" data-n="7"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="8"></a>
     <div class="langs" role="group" aria-label="Language"><button data-l="pt">PT</button><button data-l="en">EN</button><button data-l="es">ES</button><button data-l="it">IT</button></div>
     <button id="theme" aria-label="Theme">◐</button>
   </div>
@@ -307,6 +348,40 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
     </article>
   </div>
 </div></section>
+<section id="youtube" class="yt"><div class="wrap reveal">
+  <p class="kicker" data-i="kyt">02 · YouTube</p>
+  <h2><span data-i="hyta">My YouTube channel,</span> <span class="grad" data-i="hytb">since 2015.</span></h2>
+  <p class="lead" data-i="pyt">Career, Go, Flutter, dev tools, AI and 3D printing, plus the recordings of the Flutter SP meetups.</p>
+  <div class="yt-stats">
+    <div><b data-i="ytsubn">4.3K</b><span data-i="sytsub">subscribers</span></div>
+    <div><b>131</b><span data-i="sytvid">videos</span></div>
+    <div><b>2015</b><span data-i="sytsince">first video</span></div>
+  </div>
+  <div class="vids">
+    <a class="vid" href="https://www.youtube.com/watch?v=aZUXmHR0w5A" target="_blank" rel="noopener">
+      <span class="vid-thumb"><img src="https://i.ytimg.com/vi/aZUXmHR0w5A/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="vid-play" aria-hidden="true"></span><span class="vid-len">12:23</span></span>
+      <span class="vid-tag" data-i="vt_ai"></span>
+      <b>Impressão 3D e Agentes de IA: A Industrialização do Código</b>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=6d_XCucKDOE" target="_blank" rel="noopener">
+      <span class="vid-thumb"><img src="https://i.ytimg.com/vi/6d_XCucKDOE/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="vid-play" aria-hidden="true"></span><span class="vid-len">20:52</span></span>
+      <span class="vid-tag" data-i="vt_car"></span>
+      <b>Minha rotina como Dev pra Gringa</b>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=UGWl_cKwErM" target="_blank" rel="noopener">
+      <span class="vid-thumb"><img src="https://i.ytimg.com/vi/UGWl_cKwErM/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="vid-play" aria-hidden="true"></span><span class="vid-len">6:41</span></span>
+      <span class="vid-tag" data-i="vt_tools"></span>
+      <b>Produtividade com vim e vscode (Visual Studio Code)</b>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=QiIoyRxB-p4" target="_blank" rel="noopener">
+      <span class="vid-thumb"><img src="https://i.ytimg.com/vi/QiIoyRxB-p4/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="vid-play" aria-hidden="true"></span><span class="vid-len">15:51</span></span>
+      <span class="vid-tag" data-i="vt_go"></span>
+      <b>Elixir vs Go - Um comparativo entre as duas linguagens</b>
+    </a>
+  </div>
+  <div class="yt-series"><span data-i="ser1">Go course in 16 lessons</span><span>PodTech</span><span data-i="ser3">Flutter SP meetup talks</span></div>
+  <div class="app-links yt-cta"><a class="store yt-btn" href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1-5.8 3.1z"/></svg><span><small>@zeucxb</small><span data-i="lytgo">Open the channel</span></span></a></div>
+</div></section>
 <section id="sobre"><div class="wrap reveal">
   <p class="kicker" data-i="k1"></p>
   <h2><span data-i="h1a"></span><br><span class="grad" data-i="h1b"></span></h2>
@@ -344,18 +419,7 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
     <p data-i="fsp">I founded and run Flutter SP, São Paulo's Flutter community, with more than 3,000 members on Meetup. Meetups happen in person and online, streamed on my YouTube channel.</p>
     <div class="app-links"><a class="store" href="https://www.meetup.com/fluttersp/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span><small data-i="lmeet">Group on</small>Meetup</span></a><a class="store" href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1-5.8 3.1z"/></svg><span><small data-i="lyt">Live meetups on</small>YouTube</span></a></div>
   </article>
-  <div class="grid2" style="margin-top:36px">
-    <div class="list"><h4 data-i="ct"></h4><ul id="comm"></ul></div>
-    <div class="list"><h4 data-i="art"></h4><ul>
-      <li><a href="https://medium.com/@zeucxb" target="_blank" rel="noopener">Flutter Live 2018</a><small>2018</small></li>
-      <li><a href="https://medium.com/@zeucxb" target="_blank" rel="noopener">A caixa de ferramentas do JS funcional</a><small>2018</small></li>
-      <li><a href="https://medium.com/trainingcenter/como-%C3%A9-trabalhar-como-desenvolvedor-backend-por-eliseu-codinhoto-6a50c56c5277" target="_blank" rel="noopener">Como é trabalhar como Desenvolvedor Backend</a><small>2017</small></li>
-      <li><a href="https://medium.com/@zeucxb/filosofia-go-d287110d3833" target="_blank" rel="noopener">GO além do Pokémon</a><small>2016</small></li>
-      <li><a href="https://medium.com/@zeucxb/criando-cli-globais-com-nodejs-46f403e0f835" target="_blank" rel="noopener">Criando CLI globais com NodeJS</a><small>2016</small></li>
-    </ul></div>
-  </div>
-  <h4 style="margin-top:40px" data-i="os"></h4>
-  <div class="repos" id="repos"></div>
+  <div class="list" style="margin-top:36px;max-width:760px"><h4 data-i="ct"></h4><ul id="comm"></ul></div>
 </div></section>
 <section id="formacao"><div class="wrap reveal">
   <p class="kicker" data-i="k5"></p>
@@ -373,6 +437,7 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
   <p class="lead noprint" data-i="pcv"></p>
   <p class="noprint cv-actions"><a class="btn primary" id="pdfbtn" href="/resume.pdf" data-i="pdf"></a></p>
   <div id="cvroot"></div>
+  <p class="noprint cv-more"><button class="btn" id="cvmore" type="button" aria-expanded="false" data-i="cvmore">Show full résumé</button></p>
 </div></section>
 <section id="contato" class="contact"><div class="wrap reveal">
   <p class="kicker" data-i="k6"></p>
@@ -392,151 +457,151 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 
 <script>
 const I18N={
-pt:{fspb:"Comunidade",fsp:"Fundei e organizo a Flutter SP, a comunidade de Flutter de São Paulo, com mais de 3 mil membros no Meetup. Os encontros são presenciais e online, com transmissão no meu canal do YouTube.",lmeet:"Grupo no",lyt:"Meetups ao vivo no",bnew:"Novo",blive:"No ar",bweb:"Web",lget:"Disponível no",ldl:"Baixe na",kp:"01 · Projetos",hpa:"Projetos",hpb:"que eu criei e mantenho.",pp:"Apps e ferramentas que fiz do começo ao fim: produto, código e publicação nas lojas.",ap1:"Importe partituras em PDF e toque junto com as notas caindo, na tela ou com um teclado MIDI.",ap2:"Simule CDB, LCI, LCA e Tesouro com imposto de renda e compare com a poupança.",ap3:"Uma versão bem-humorada do Let Me Google That For You: mande o link e a pergunta abre direto no Claude.",lsite:"Site",lopen:"Abrir",lcode:"Código",soon:"Em breve",
-nav:["Projetos","Sobre","Trajetória","Skills","Comunidade","Formação","Currículo","Contato"],
+pt:{cvmore:"Ver o currículo completo",cvless:"Mostrar menos",kyt:"02 · YouTube",hyta:"Meu canal no YouTube,",hytb:"desde 2015.",pyt:"Carreira, Go, Flutter, ferramentas de dev, IA e impressão 3D, além das gravações dos meetups da Flutter SP.",sytsub:"inscritos",sytvid:"vídeos",sytsince:"primeiro vídeo",vt_ai:"IA",vt_car:"Carreira",vt_tools:"Ferramentas",vt_go:"Go",ser1:"Curso de Go em 16 aulas",ser3:"Palestras dos meetups da Flutter SP",lytgo:"Abrir o canal",ytsubn:"4,3 mil",fspb:"Comunidade",fsp:"Fundei e organizo a Flutter SP, a comunidade de Flutter de São Paulo, com mais de 3 mil membros no Meetup. Os encontros são presenciais e online, com transmissão no meu canal do YouTube.",lmeet:"Grupo no",lyt:"Meetups ao vivo no",bnew:"Novo",blive:"No ar",bweb:"Web",lget:"Disponível no",ldl:"Baixe na",kp:"01 · Projetos",hpa:"Projetos",hpb:"que eu criei e mantenho.",pp:"Apps e ferramentas que fiz do começo ao fim: produto, código e publicação nas lojas.",ap1:"Importe partituras em PDF e toque junto com as notas caindo, na tela ou com um teclado MIDI.",ap2:"Simule CDB, LCI, LCA e Tesouro com imposto de renda e compare com a poupança.",ap3:"Uma versão bem-humorada do Let Me Google That For You: mande o link e a pergunta abre direto no Claude.",lsite:"Site",lopen:"Abrir",lcode:"Código",soon:"Em breve",
+nav:["Projetos","YouTube","Sobre","Trajetória","Skills","Comunidade","Formação","Currículo","Contato"],
 now:"Hoje: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Oi, eu sou o",
 role:"Construo produto técnico de ponta a ponta. Agora isso é a plataforma de IA: esteira agêntica, RAG e sistemas multiagente.",
 avail:"Cidadão europeu · aberto a vagas na Europa (realocação) ou remotas",
 typed:["<b>Senior Staff</b> AI Engineer no Safra","Product engineer, <b>ponta a ponta</b>","<b>Esteira agêntica</b>, RAG, multiagentes","Backend, dados, front, <b>arquitetura</b>","<b>+10 anos</b> construindo produtos","Curioso desde os <b>11 anos</b>"],
 cta:"Ver a trajetória →",scroll:"role pra baixo",
-k1:"02 · Sobre",h1a:"Full stack, depois plataforma,",h1b:"agora a camada de IA.",
+k1:"03 · Sobre",h1a:"Full stack, depois plataforma,",h1b:"agora a camada de IA.",
 p1:"Aos 11 anos, descobrir o código foi como ganhar superpoderes: dava pra criar qualquer coisa a partir de nada. Essa vontade de construir é o fio da minha trajetória.",
 p2:"Ela me levou de full stack a backend e dados em startups, depois à arquitetura de produto e à plataforma em escala, cada etapa abrindo a próxima. Hoje sou Senior Staff AI Engineer na AI Platform do Safra, construindo esteira agêntica, RAG e sistemas multiagente.",
 exec:"Resumo executivo",
 st:["anos construindo software","de usuários impactados pelas minhas soluções","empresas, de startups a bancos e fintechs","backend, dados, front, mobile e IA"],
 sn:["Milhões","Ponta a ponta"],
-k2:"03 · Trajetória",h2a:"A trajetória,",h2b:"capítulo a capítulo.",hint:"Abra um card para o detalhe. Os filtros separam o trabalho por tipo.",
+k2:"04 · Trajetória",h2a:"A trajetória,",h2b:"capítulo a capítulo.",hint:"Abra um card para o detalhe. Os filtros separam o trabalho por tipo.",
 f:["Tudo","IA","Mobile","Liderança","Backend","Comunidade"],now2:"ATUAL",
-k3:"04 · Skills",h3a:"Ferramentas,",h3b:"por camada.",
+k3:"05 · Skills",h3a:"Ferramentas,",h3b:"por camada.",
 groups:[["IA / LLM",["LLM","RAG","Esteira agêntica","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, dados e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitetura e plataforma",["Desenho de sistemas","Sistemas distribuídos","Arquitetura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Injeção de dependência","Testes unitários","CI/CD","Backstage","Observabilidade (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderança",["Liderança técnica","Desenvolvimento de pessoas","Mentoria","Gestão de projetos","Startups","FinTech"]]],
-k4:"05 · Comunidade",h4a:"Comunidade,",h4b:"artigos e código.",
-p4:'Abri o <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal no YouTube</a> em 2015, aos 17, para registrar o que estudava. Sigo com comunidades, palestras, artigos e open source.',
+k4:"06 · Comunidade",h4a:"Comunidade",h4b:"e palestras.",
+p4:'Organizo a Flutter SP e falo em eventos como o TDC e o iMasters.',
 ct:"🎤 Comunidade & palestras",art:"✍️ Artigos",os:"🛠️ Open source em destaque",
-comm:["Organizer · FlutterBR / fundador do FlutterSP","Coordenador das trilhas Flutter/Mobile · TDC","Palestra “Golang GraphQL API” · TDC São Paulo","7Masters Go & Programação Funcional · iMasters","Instrutor e palestrante · EuProgramador","Instrutor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
+comm:["Organizer · FlutterBR / fundador do FlutterSP","Coordenador das trilhas Flutter/Mobile · TDC","Palestra “Golang GraphQL API” · TDC São Paulo","7Masters Go & Programação Funcional · iMasters"],
 today:"hoje",
 repos:["Descubra seu nome safadão com um CLI em Node.js.","Um CLI para envio de e-mails.","CLI que simplifica a criação de mocks dinâmicos.","Material da minha palestra no Golang Meetup SP, no Google.","Exemplo de API REST em Go com MongoDB.","Lista de empresas usando Flutter pelo mundo 🌎💙"],
-k5:"06 · Formação",h5a:"Nunca pare",h5b:"de estudar.",p5:"O que eu estudei no caminho, e o que ainda está em curso.",
+k5:"07 · Formação",h5a:"Nunca pare",h5b:"de estudar.",p5:"O que eu estudei no caminho, e o que ainda está em curso.",
 edu:[["Gestão Empresarial","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informática para Negócios","Fatec São Bernardo do Campo Adib Moises Dib","2023 — hoje"],["Tecnólogo em Análise e Desenvolvimento de Sistemas","IFSP","2015 — 2016"],["Inglês","Wise Up","2017 — 2018"],["Técnico em Informática para Internet · Técnico em Informática","ETEC","2013 — 2014"],["Técnico em Programação de Jogos Digitais (não concluído)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificações",lang:"Idiomas",langs:["Português","Inglês · TOEIC 885/990"],
-kcv:"07 · Currículo",hcva:"O currículo,",hcvb:"para leitura rápida.",
+kcv:"08 · Currículo",hcva:"O currículo,",hcvb:"para leitura rápida.",
 pcv:"A mesma trajetória, em formato de currículo. O PDF é gerado a partir desta página.",
 pdf:"Baixar PDF",
 cvh:["Resumo","Competências","Experiência","Formação","Certificações","Idiomas"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasil",
 cvsum:"Engenheiro de produto de ponta a ponta (backend, dados, frontend, mobile, arquitetura). Plataforma de IA: esteira agêntica, RAG e sistemas multiagente.",
-k6:"08 · Contato",h6a:"E-mail ou",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitetura, backend ou produto.",
+k6:"09 · Contato",h6a:"E-mail ou",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitetura, backend ou produto.",
 foot:"São Paulo, Brasil · cidadão europeu",
 ch:[["0","O começo","Full stack no primeiro emprego, do PHP e do MySQL até a tela. O passo seguinte foi passar a responder por um backend."],["I","Backend e startups","Na Like, na Easy Carros e na NeoPag o backend virou o produto: Node, Go, Elixir, time e arquitetura. Na Accenture isso chegou a desenho de sistema para clientes globais. A pergunta depois foi o produto na mão de quem usa."],["II","Produto e mobile","A mesma arquitetura, agora no app. Consultoria de Flutter na Sciensa e, na Remessa, a área de mobile criada do zero. Montar base e time para outras pessoas é o que a escala na XP ia pedir."],["III","Escala na XP","De um app para a plataforma dos outros times: design system em mais de 10 marcas, trilha para quase 200 devs, onboarding 40% menor. Um período curto de gestão, com produtividade 30% maior, devolveu o foco ao sistema inteiro."],["IV","Plataforma e IA","Na Kueski, escala e qualidade para mais de 10 milhões de usuários: Backstage, lint e analyze 60% menores, cold start 10% menor. O fluxo AI-first dali é o trabalho de agora, na AI Platform do Safra: esteira agêntica, RAG e sistemas multiagente."]],
 undated:"sem data"},
-en:{fspb:"Community",fsp:"I founded and run Flutter SP, São Paulo's Flutter community, with more than 3,000 members on Meetup. Meetups happen in person and online, streamed on my YouTube channel.",lmeet:"Group on",lyt:"Live meetups on",bnew:"New",blive:"Live",bweb:"Web",lget:"Get it on",ldl:"Download on the",kp:"01 · Projects",hpa:"Projects",hpb:"I build and run.",pp:"Apps and tools I made end to end: product, code and store releases.",ap1:"Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.",ap2:"Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.",ap3:"A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.",lsite:"Website",lopen:"Open",lcode:"Code",soon:"Coming soon",
-nav:["Projects","About","Journey","Skills","Community","Education","Resume","Contact"],
+en:{cvmore:"Show full résumé",cvless:"Show less",kyt:"02 · YouTube",hyta:"My YouTube channel,",hytb:"since 2015.",pyt:"Career, Go, Flutter, dev tools, AI and 3D printing, plus the recordings of the Flutter SP meetups.",sytsub:"subscribers",sytvid:"videos",sytsince:"first video",vt_ai:"AI",vt_car:"Career",vt_tools:"Tools",vt_go:"Go",ser1:"Go course in 16 lessons",ser3:"Flutter SP meetup talks",lytgo:"Open the channel",ytsubn:"4.3K",fspb:"Community",fsp:"I founded and run Flutter SP, São Paulo's Flutter community, with more than 3,000 members on Meetup. Meetups happen in person and online, streamed on my YouTube channel.",lmeet:"Group on",lyt:"Live meetups on",bnew:"New",blive:"Live",bweb:"Web",lget:"Get it on",ldl:"Download on the",kp:"01 · Projects",hpa:"Projects",hpb:"I build and run.",pp:"Apps and tools I made end to end: product, code and store releases.",ap1:"Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.",ap2:"Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.",ap3:"A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.",lsite:"Website",lopen:"Open",lcode:"Code",soon:"Coming soon",
+nav:["Projects","YouTube","About","Journey","Skills","Community","Education","Resume","Contact"],
 now:"Now: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hi, I'm",
 role:"I build technical products end to end. Right now that is the AI platform: agentic workflows, RAG and multi-agent systems.",
 avail:"EU citizen · open to roles in Europe (relocation) or remote",
 typed:["<b>Senior Staff</b> AI Engineer at Safra","Product engineer, <b>end to end</b>","<b>Agentic workflows</b>, RAG, multi-agent","Backend, data, front, <b>architecture</b>","<b>10+ years</b> building products","Curious since age <b>11</b>"],
 cta:"See the path →",scroll:"scroll down",
-k1:"02 · About",h1a:"Full stack, then platform,",h1b:"now the AI layer.",
+k1:"03 · About",h1a:"Full stack, then platform,",h1b:"now the AI layer.",
 p1:"At 11, discovering code felt like getting superpowers: I could create anything out of nothing. That urge to build is the thread running through my career.",
 p2:"It took me from full stack to backend and data in startups, then to product architecture and platform work at scale, each step opening the next. Today I'm a Senior Staff AI Engineer on Safra's AI Platform, building agentic workflows, RAG and multi-agent systems.",
 exec:"Executive summary",
 st:["years building software","of users impacted by my solutions","companies, startups to banks and fintechs","backend, data, front, mobile and AI"],
 sn:["Millions","End to end"],
-k2:"03 · Journey",h2a:"The path,",h2b:"chapter by chapter.",hint:"Open a card for the detail. Filters split the work by kind.",
+k2:"04 · Journey",h2a:"The path,",h2b:"chapter by chapter.",hint:"Open a card for the detail. Filters split the work by kind.",
 f:["All","AI","Mobile","Leadership","Backend","Community"],now2:"CURRENT",
-k3:"04 · Skills",h3a:"Tools,",h3b:"by layer.",
+k3:"05 · Skills",h3a:"Tools,",h3b:"by layer.",
 groups:[["AI / LLM",["LLM","RAG","Agentic workflows","AI agents","Multi-agent systems","AI platform","AI-first DevEx"]],["Backend, data & cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architecture & platform",["System design","Distributed systems","Software architecture","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Observability (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend & mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Technical leadership","People development","Mentorship","Project management","Startups","FinTech"]]],
-k4:"05 · Community",h4a:"Community,",h4b:"writing and code.",
-p4:'I opened my <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">YouTube channel</a> in 2015, at 17, to record what I was studying. I still do communities, talks, articles and open source.',
+k4:"06 · Community",h4a:"Community",h4b:"and talks.",
+p4:'I run Flutter SP and speak at events like TDC and iMasters.',
 ct:"🎤 Community & talks",art:"✍️ Articles",os:"🛠️ Featured open source",
-comm:["Organizer · FlutterBR / founder of FlutterSP","Flutter/Mobile track coordinator · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go & Functional Programming · iMasters","Instructor & speaker · EuProgramador","Instructor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
+comm:["Organizer · FlutterBR / founder of FlutterSP","Flutter/Mobile track coordinator · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go & Functional Programming · iMasters"],
 today:"now",
 repos:["Find your “safadão” name with a Node.js CLI.","A CLI email sender.","A CLI that simplifies creating dynamic mocks.","Slides/code from my talk at Golang Meetup SP, at Google.","A simple Go REST API example with MongoDB.","A list of companies using Flutter around the world 🌎💙"],
-k5:"06 · Education",h5a:"Never stop",h5b:"learning.",p5:"What I studied along the way, and what is still in progress.",
+k5:"07 · Education",h5a:"Never stop",h5b:"learning.",p5:"What I studied along the way, and what is still in progress.",
 edu:[["Business Management","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["IT for Business","Fatec São Bernardo do Campo Adib Moises Dib","2023 — now"],["Technologist in Systems Analysis & Development","IFSP","2015 — 2016"],["English","Wise Up","2017 — 2018"],["IT for Internet Technician · IT Technician","ETEC","2013 — 2014"],["Digital Games Programming Technician (not completed)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certifications",lang:"Languages",langs:["Portuguese","English · TOEIC 885/990"],
-kcv:"07 · Resume",hcva:"The résumé,",hcvb:"for a quick read.",
+kcv:"08 · Resume",hcva:"The résumé,",hcvb:"for a quick read.",
 pcv:"The same path as the timeline, in résumé form. The PDF is generated from this page.",
 pdf:"Download PDF",
 cvh:["Summary","Skills","Experience","Education","Certifications","Languages"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brazil",
 cvsum:"End-to-end product engineer (backend, data, frontend, mobile, architecture). AI platform: agentic workflows, RAG and multi-agent systems.",
-k6:"08 · Contact",h6a:"Email or",h6b:"LinkedIn.",p6:"AI platform, architecture, backend or product.",
+k6:"09 · Contact",h6a:"Email or",h6b:"LinkedIn.",p6:"AI platform, architecture, backend or product.",
 foot:"São Paulo, Brazil · EU citizen",
 ch:[["0","The beginning","Full stack on the first job, from PHP and MySQL through to the screen. The next step was to start being responsible for a backend."],["I","Backend and startups","At Like, Easy Carros and NeoPag the backend became the product: Node, Go, Elixir, the team and the architecture. At Accenture that turned into system design for global clients. The question after that was the product in someone's hands."],["II","Product and mobile","The same architecture, now in the app. Flutter consulting at Sciensa, then a mobile area built from scratch at Remessa. Setting up the base and the team for other people is what scale at XP would ask for."],["III","Scale at XP","From one app to a platform for other teams: a design system across more than 10 brands, a path for almost 200 developers, onboarding 40% shorter. A short stretch in management, with productivity up 30%, sent the focus back to the whole system."],["IV","Platform and AI","At Kueski, scale and quality for more than 10 million users: Backstage, lint and analyze issues down 60%, cold start down 10%. The AI-first workflow from there is the work now, on Safra's AI Platform: agentic workflows, RAG and multi-agent systems."]],
 undated:"undated"},
-es:{fspb:"Comunidad",fsp:"Fundé y organizo Flutter SP, la comunidad de Flutter de São Paulo, con más de 3 mil miembros en Meetup. Los encuentros son presenciales y online, transmitidos en mi canal de YouTube.",lmeet:"Grupo en",lyt:"Meetups en vivo en",bnew:"Nuevo",blive:"Publicada",bweb:"Web",lget:"Disponible en",ldl:"Descárgala en",kp:"01 · Proyectos",hpa:"Proyectos",hpb:"que creé y mantengo.",pp:"Apps y herramientas que hice de principio a fin: producto, código y publicación en las tiendas.",ap1:"Importa partituras en PDF y toca junto a las notas que caen, en la pantalla o con un teclado MIDI.",ap2:"Simula renta fija brasileña (CDB, LCI, LCA y Tesoro) con impuesto sobre la renta y compárala con el ahorro.",ap3:"Una versión divertida de Let Me Google That For You: envía el enlace y la pregunta se abre directo en Claude.",lsite:"Sitio",lopen:"Abrir",lcode:"Código",soon:"Próximamente",
-nav:["Proyectos","Sobre mí","Trayectoria","Skills","Comunidad","Formación","Currículum","Contacto"],
+es:{cvmore:"Ver el currículum completo",cvless:"Mostrar menos",kyt:"02 · YouTube",hyta:"Mi canal de YouTube,",hytb:"desde 2015.",pyt:"Carrera, Go, Flutter, herramientas de desarrollo, IA e impresión 3D, además de las grabaciones de los meetups de Flutter SP.",sytsub:"suscriptores",sytvid:"videos",sytsince:"primer video",vt_ai:"IA",vt_car:"Carrera",vt_tools:"Herramientas",vt_go:"Go",ser1:"Curso de Go en 16 clases",ser3:"Charlas de los meetups de Flutter SP",lytgo:"Abrir el canal",ytsubn:"4,3 mil",fspb:"Comunidad",fsp:"Fundé y organizo Flutter SP, la comunidad de Flutter de São Paulo, con más de 3 mil miembros en Meetup. Los encuentros son presenciales y online, transmitidos en mi canal de YouTube.",lmeet:"Grupo en",lyt:"Meetups en vivo en",bnew:"Nuevo",blive:"Publicada",bweb:"Web",lget:"Disponible en",ldl:"Descárgala en",kp:"01 · Proyectos",hpa:"Proyectos",hpb:"que creé y mantengo.",pp:"Apps y herramientas que hice de principio a fin: producto, código y publicación en las tiendas.",ap1:"Importa partituras en PDF y toca junto a las notas que caen, en la pantalla o con un teclado MIDI.",ap2:"Simula renta fija brasileña (CDB, LCI, LCA y Tesoro) con impuesto sobre la renta y compárala con el ahorro.",ap3:"Una versión divertida de Let Me Google That For You: envía el enlace y la pregunta se abre directo en Claude.",lsite:"Sitio",lopen:"Abrir",lcode:"Código",soon:"Próximamente",
+nav:["Proyectos","YouTube","Sobre mí","Trayectoria","Skills","Comunidad","Formación","Currículum","Contacto"],
 now:"Hoy: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hola, soy",
 role:"Construyo producto técnico de punta a punta. Ahora eso es la plataforma de IA: flujos agénticos, RAG y sistemas multiagente.",
 avail:"Ciudadano de la UE · abierto a puestos en Europa (reubicación) o en remoto",
 typed:["<b>Senior Staff</b> AI Engineer en Safra","Product engineer, <b>de punta a punta</b>","<b>Flujos agénticos</b>, RAG, multiagente","Backend, datos, front, <b>arquitectura</b>","<b>+10 años</b> construyendo productos","Curioso desde los <b>11 años</b>"],
 cta:"Ver la trayectoria →",scroll:"desliza hacia abajo",
-k1:"02 · Sobre mí",h1a:"Full stack, después plataforma,",h1b:"ahora la capa de IA.",
+k1:"03 · Sobre mí",h1a:"Full stack, después plataforma,",h1b:"ahora la capa de IA.",
 p1:"A los 11 años, descubrir el código fue como recibir superpoderes: podía crear cualquier cosa de la nada. Esas ganas de construir son el hilo de mi trayectoria.",
 p2:"Me llevaron de full stack a backend y datos en startups, luego a la arquitectura de producto y a la plataforma a escala, cada etapa abriendo la siguiente. Hoy soy Senior Staff AI Engineer en la AI Platform de Safra, construyendo flujos agénticos, RAG y sistemas multiagente.",
 exec:"Resumen ejecutivo",
 st:["años construyendo software","de usuarios impactados por mis soluciones","empresas, de startups a bancos y fintechs","backend, datos, front, mobile y IA"],
 sn:["Millones","De punta a punta"],
-k2:"03 · Trayectoria",h2a:"La trayectoria,",h2b:"capítulo a capítulo.",hint:"Abre una tarjeta para el detalle. Los filtros separan el trabajo por tipo.",
+k2:"04 · Trayectoria",h2a:"La trayectoria,",h2b:"capítulo a capítulo.",hint:"Abre una tarjeta para el detalle. Los filtros separan el trabajo por tipo.",
 f:["Todo","IA","Mobile","Liderazgo","Backend","Comunidad"],now2:"ACTUAL",
-k3:"04 · Skills",h3a:"Herramientas,",h3b:"por capa.",
+k3:"05 · Skills",h3a:"Herramientas,",h3b:"por capa.",
 groups:[["IA / LLM",["LLM","RAG","Flujos agénticos","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, datos y cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitectura y plataforma",["Diseño de sistemas","Sistemas distribuidos","Arquitectura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Inyección de dependencias","Pruebas unitarias","CI/CD","Backstage","Observabilidad (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend y mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderazgo",["Liderazgo técnico","Desarrollo de personas","Mentoría","Gestión de proyectos","Startups","FinTech"]]],
-k4:"05 · Comunidad",h4a:"Comunidad,",h4b:"textos y código.",
-p4:'Abrí mi <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal de YouTube</a> en 2015, a los 17, para registrar lo que estudiaba. Sigo con comunidades, charlas, artículos y open source.',
+k4:"06 · Comunidad",h4a:"Comunidad",h4b:"y charlas.",
+p4:'Organizo Flutter SP y doy charlas en eventos como TDC e iMasters.',
 ct:"🎤 Comunidad y charlas",art:"✍️ Artículos",os:"🛠️ Open source destacado",
-comm:["Organizer · FlutterBR / fundador de FlutterSP","Coordinador de los tracks Flutter/Mobile · TDC","Charla “Golang GraphQL API” · TDC São Paulo","7Masters Go y Programación Funcional · iMasters","Instructor y speaker · EuProgramador","Instructor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
+comm:["Organizer · FlutterBR / fundador de FlutterSP","Coordinador de los tracks Flutter/Mobile · TDC","Charla “Golang GraphQL API” · TDC São Paulo","7Masters Go y Programación Funcional · iMasters"],
 today:"hoy",
 repos:["Descubre tu nombre “safadão” con un CLI en Node.js.","Un CLI para enviar e-mails.","CLI que simplifica la creación de mocks dinámicos.","Material de mi charla en el Golang Meetup SP, en Google.","Ejemplo de API REST en Go con MongoDB.","Lista de empresas que usan Flutter en el mundo 🌎💙"],
-k5:"06 · Formación",h5a:"Nunca dejes",h5b:"de estudiar.",p5:"Lo que estudié en el camino, y lo que sigue en curso.",
+k5:"07 · Formación",h5a:"Nunca dejes",h5b:"de estudiar.",p5:"Lo que estudié en el camino, y lo que sigue en curso.",
 edu:[["Gestión Empresarial","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informática para Negocios","Fatec São Bernardo do Campo Adib Moises Dib","2023 — hoy"],["Tecnólogo en Análisis y Desarrollo de Sistemas","IFSP","2015 — 2016"],["Inglés","Wise Up","2017 — 2018"],["Técnico en Informática para Internet · Técnico en Informática","ETEC","2013 — 2014"],["Técnico en Programación de Videojuegos (no concluido)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificaciones",lang:"Idiomas",langs:["Portugués","Inglés · TOEIC 885/990"],
-kcv:"07 · Currículum",hcva:"El currículum,",hcvb:"para una lectura rápida.",
+kcv:"08 · Currículum",hcva:"El currículum,",hcvb:"para una lectura rápida.",
 pcv:"La misma trayectoria, en formato de currículum. El PDF se genera desde esta página.",
 pdf:"Descargar PDF",
 cvh:["Resumen","Competencias","Experiencia","Formación","Certificaciones","Idiomas"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasil",
 cvsum:"Ingeniero de producto de punta a punta (backend, datos, frontend, mobile, arquitectura). Plataforma de IA: flujos agénticos, RAG y sistemas multiagente.",
-k6:"08 · Contacto",h6a:"Email o",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitectura, backend o producto.",
+k6:"09 · Contacto",h6a:"Email o",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitectura, backend o producto.",
 foot:"São Paulo, Brasil · ciudadano de la UE",
 ch:[["0","El comienzo","Full stack en el primer empleo, de PHP y MySQL hasta la pantalla. El paso siguiente fue pasar a responder por un backend."],["I","Backend y startups","En Like, Easy Carros y NeoPag el backend se volvió el producto: Node, Go, Elixir, el equipo y la arquitectura. En Accenture eso pasó a diseño de sistemas para clientes globales. La pregunta de después fue el producto en la mano de quien lo usa."],["II","Producto y mobile","La misma arquitectura, ahora en la app. Consultoría Flutter en Sciensa y, en Remessa, el área mobile creada desde cero. Armar la base y el equipo para otras personas es lo que la escala en XP iba a pedir."],["III","Escala en XP","De una app a la plataforma de otros equipos: design system en más de 10 marcas, ruta para casi 200 devs, onboarding un 40% más corto. Un tramo breve de gestión, con productividad un 30% mayor, devolvió el foco al sistema entero."],["IV","Plataforma e IA","En Kueski, escala y calidad para más de 10 millones de usuarios: Backstage, lint y analyze un 60% menores, cold start un 10% menor. El flujo AI-first de ahí es el trabajo de ahora, en la AI Platform de Safra: flujos agénticos, RAG y sistemas multiagente."]],
 undated:"sin fecha"},
-it:{fspb:"Community",fsp:"Ho fondato e organizzo Flutter SP, la community Flutter di São Paulo, con oltre 3.000 membri su Meetup. Gli incontri sono in presenza e online, trasmessi sul mio canale YouTube.",lmeet:"Gruppo su",lyt:"Meetup live su",bnew:"Nuovo",blive:"Online",bweb:"Web",lget:"Disponibile su",ldl:"Scarica su",kp:"01 · Progetti",hpa:"Progetti",hpb:"che ho creato e curo.",pp:"App e strumenti realizzati dall'inizio alla fine: prodotto, codice e pubblicazione negli store.",ap1:"Importa spartiti da PDF e suona seguendo le note che cadono, sullo schermo o con una tastiera MIDI.",ap2:"Simula il reddito fisso brasiliano (CDB, LCI, LCA e titoli di Stato) con le tasse e confrontalo con il risparmio.",ap3:"Una versione scherzosa di Let Me Google That For You: invii il link e la domanda si apre direttamente in Claude.",lsite:"Sito",lopen:"Apri",lcode:"Codice",soon:"In arrivo",
-nav:["Progetti","Chi sono","Percorso","Skills","Community","Formazione","Curriculum","Contatti"],
+it:{cvmore:"Vedi il curriculum completo",cvless:"Mostra meno",kyt:"02 · YouTube",hyta:"Il mio canale YouTube,",hytb:"dal 2015.",pyt:"Carriera, Go, Flutter, strumenti per sviluppatori, IA e stampa 3D, più le registrazioni dei meetup di Flutter SP.",sytsub:"iscritti",sytvid:"video",sytsince:"primo video",vt_ai:"IA",vt_car:"Carriera",vt_tools:"Strumenti",vt_go:"Go",ser1:"Corso di Go in 16 lezioni",ser3:"Talk dei meetup di Flutter SP",lytgo:"Apri il canale",ytsubn:"4,3 mila",fspb:"Community",fsp:"Ho fondato e organizzo Flutter SP, la community Flutter di São Paulo, con oltre 3.000 membri su Meetup. Gli incontri sono in presenza e online, trasmessi sul mio canale YouTube.",lmeet:"Gruppo su",lyt:"Meetup live su",bnew:"Nuovo",blive:"Online",bweb:"Web",lget:"Disponibile su",ldl:"Scarica su",kp:"01 · Progetti",hpa:"Progetti",hpb:"che ho creato e curo.",pp:"App e strumenti realizzati dall'inizio alla fine: prodotto, codice e pubblicazione negli store.",ap1:"Importa spartiti da PDF e suona seguendo le note che cadono, sullo schermo o con una tastiera MIDI.",ap2:"Simula il reddito fisso brasiliano (CDB, LCI, LCA e titoli di Stato) con le tasse e confrontalo con il risparmio.",ap3:"Una versione scherzosa di Let Me Google That For You: invii il link e la domanda si apre direttamente in Claude.",lsite:"Sito",lopen:"Apri",lcode:"Codice",soon:"In arrivo",
+nav:["Progetti","YouTube","Chi sono","Percorso","Skills","Community","Formazione","Curriculum","Contatti"],
 now:"Oggi: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Ciao, sono",
 role:"Costruisco il prodotto tecnico per intero. Oggi il focus è la piattaforma di IA: flussi agentici, RAG e sistemi multiagente.",
 avail:"Cittadino UE · disponibile a ruoli in Europa (trasferimento) o da remoto",
 typed:["<b>Senior Staff</b> AI Engineer in Safra","Product engineer, <b>end to end</b>","<b>Flussi agentici</b>, RAG, multiagente","Backend, dati, front, <b>architettura</b>","<b>10+ anni</b> a costruire prodotti","Curioso dagli <b>11 anni</b>"],
 cta:"Vedi il percorso →",scroll:"scorri in basso",
-k1:"02 · Chi sono",h1a:"Full stack, poi piattaforma,",h1b:"ora il livello IA.",
+k1:"03 · Chi sono",h1a:"Full stack, poi piattaforma,",h1b:"ora il livello IA.",
 p1:"A 11 anni, scoprire il codice è stato come ricevere dei superpoteri: potevo creare qualsiasi cosa dal nulla. Questa voglia di costruire è il filo della mia carriera.",
 p2:"Mi ha portato dal full stack al backend e ai dati nelle startup, poi all'architettura di prodotto e alla piattaforma su scala, ogni tappa aprendo la successiva. Oggi sono Senior Staff AI Engineer nella AI Platform di Safra, dove costruisco flussi agentici, RAG e sistemi multiagente.",
 exec:"Sintesi",
 st:["anni a costruire software","di utenti raggiunti dalle mie soluzioni","aziende, startup, banche e fintech","backend, dati, front, mobile e IA"],
 sn:["Milioni","End-to-end"],
-k2:"03 · Percorso",h2a:"Il percorso,",h2b:"capitolo per capitolo.",hint:"Apri una card per il dettaglio. I filtri separano il lavoro per tipo.",
+k2:"04 · Percorso",h2a:"Il percorso,",h2b:"capitolo per capitolo.",hint:"Apri una card per il dettaglio. I filtri separano il lavoro per tipo.",
 f:["Tutto","IA","Mobile","Leadership","Backend","Community"],now2:"ATTUALE",
-k3:"04 · Skills",h3a:"Strumenti,",h3b:"per strato.",
+k3:"05 · Skills",h3a:"Strumenti,",h3b:"per strato.",
 groups:[["IA / LLM",["LLM","RAG","Flussi agentici","Agenti di IA","Sistemi multiagente","Piattaforma di IA","AI-first DevEx"]],["Backend, dati e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architettura e piattaforma",["System design","Sistemi distribuiti","Architettura del software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Osservabilità (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Leadership tecnica","Sviluppo delle persone","Mentoring","Gestione progetti","Startup","FinTech"]]],
-k4:"05 · Community",h4a:"Community,",h4b:"testi e codice.",
-p4:'Ho aperto il <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canale YouTube</a> nel 2015, a 17 anni, per registrare ciò che studiavo. Continuo con community, talk, articoli e open source.',
+k4:"06 · Community",h4a:"Community",h4b:"e talk.",
+p4:'Organizzo Flutter SP e parlo a eventi come TDC e iMasters.',
 ct:"🎤 Community e talk",art:"✍️ Articoli",os:"🛠️ Open source in evidenza",
-comm:["Organizer · FlutterBR / fondatore di FlutterSP","Coordinatore delle track Flutter/Mobile · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go e Programmazione Funzionale · iMasters","Istruttore e speaker · EuProgramador","Istruttore · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
+comm:["Organizer · FlutterBR / fondatore di FlutterSP","Coordinatore delle track Flutter/Mobile · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go e Programmazione Funzionale · iMasters"],
 today:"oggi",
 repos:["Scopri il tuo nome “safadão” con una CLI in Node.js.","Una CLI per inviare e-mail.","CLI che semplifica la creazione di mock dinamici.","Materiale del mio talk al Golang Meetup SP, da Google.","Esempio di API REST in Go con MongoDB.","Elenco di aziende che usano Flutter nel mondo 🌎💙"],
-k5:"06 · Formazione",h5a:"Non smettere mai",h5b:"di studiare.",p5:"Quello che ho studiato lungo il percorso, e quello che è ancora in corso.",
+k5:"07 · Formazione",h5a:"Non smettere mai",h5b:"di studiare.",p5:"Quello che ho studiato lungo il percorso, e quello che è ancora in corso.",
 edu:[["Gestione Aziendale","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informatica per il Business","Fatec São Bernardo do Campo Adib Moises Dib","2023 — oggi"],["Tecnologo in Analisi e Sviluppo di Sistemi","IFSP","2015 — 2016"],["Inglese","Wise Up","2017 — 2018"],["Tecnico Informatico per Internet · Tecnico Informatico","ETEC","2013 — 2014"],["Tecnico in Programmazione di Videogiochi (non completato)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificazioni",lang:"Lingue",langs:["Portoghese","Inglese · TOEIC 885/990"],
-kcv:"07 · Curriculum",hcva:"Il curriculum,",hcvb:"per una lettura rapida.",
+kcv:"08 · Curriculum",hcva:"Il curriculum,",hcvb:"per una lettura rapida.",
 pcv:"Lo stesso percorso, in formato curriculum. Il PDF è generato da questa pagina.",
 pdf:"Scarica PDF",
 cvh:["Profilo","Competenze","Esperienza","Formazione","Certificazioni","Lingue"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasile",
 cvsum:"Ingegnere di prodotto end to end (backend, dati, frontend, mobile, architettura). Piattaforma di IA: flussi agentici, RAG e sistemi multiagente.",
-k6:"08 · Contatti",h6a:"Email o",h6b:"LinkedIn.",p6:"Piattaforma di IA, architettura, backend o prodotto.",
+k6:"09 · Contatti",h6a:"Email o",h6b:"LinkedIn.",p6:"Piattaforma di IA, architettura, backend o prodotto.",
 foot:"São Paulo, Brasile · cittadino UE",
 ch:[["0","L'inizio","Full stack nel primo lavoro, da PHP e MySQL fino allo schermo. Il passo dopo è stato iniziare a rispondere di un backend."],["I","Backend e startup","In Like, Easy Carros e NeoPag il backend è diventato il prodotto: Node, Go, Elixir, il team e l'architettura. In Accenture questo è diventato system design per clienti globali. La domanda successiva è stata il prodotto in mano a chi lo usa."],["II","Prodotto e mobile","La stessa architettura, ora nell'app. Consulenza Flutter in Sciensa e, in Remessa, l'area mobile creata da zero. Mettere in piedi base e team per altre persone è ciò che la scala in XP avrebbe chiesto."],["III","Scala in XP","Da un'app alla piattaforma degli altri team: design system per più di 10 brand, percorso per quasi 200 dev, onboarding più corto del 40%. Un periodo breve di gestione, con produttività più alta del 30%, ha riportato il focus sull'intero sistema."],["IV","Piattaforma e IA","In Kueski, scala e qualità per più di 10 milioni di utenti: Backstage, lint e analyze più bassi del 60%, cold start più basso del 10%. Il flusso AI-first di lì è il lavoro di adesso, nella AI Platform di Safra: flussi agentici, RAG e sistemi multiagente."]],
 undated:"senza data"}
@@ -550,10 +615,6 @@ const TL=[
 r:{pt:"Desenvolvedor Full Stack · primeiro emprego",en:"Full Stack Developer · first job",es:"Desarrollador Full Stack · primer empleo",it:"Sviluppatore Full Stack · primo lavoro"},
 x:{pt:"Meu primeiro emprego, como primeiro funcionário da empresa. Em remoto, participei de vários projetos em pouco tempo, principalmente e-commerce em PHP e MySQL, com frontend em HTML, CSS e JavaScript. Foi o começo: produto inteiro, do banco à tela.",en:"My first job, as the company's first employee. Working remotely, I took part in several projects in a short time, mostly e-commerce in PHP and MySQL, plus HTML, CSS and JavaScript on the front. That was the start: the whole product, from the database to the screen.",es:"Mi primer empleo, como primer empleado de la empresa. En remoto participé en varios proyectos en poco tiempo, sobre todo e-commerce en PHP y MySQL, con frontend en HTML, CSS y JavaScript. Fue el comienzo: el producto entero, de la base a la pantalla.",it:"Il mio primo lavoro, come primo dipendente dell'azienda. Da remoto ho partecipato a diversi progetti in poco tempo, soprattutto e-commerce in PHP e MySQL, con frontend in HTML, CSS e JavaScript. È stato l'inizio: il prodotto intero, dal database allo schermo."},
 b:{pt:["Entrega full stack em vários produtos, principalmente e-commerce com PHP, MySQL, HTML, CSS e JavaScript. Remoto.","Primeiro funcionário da empresa."],en:["Full-stack delivery on several products, mainly e-commerce with PHP, MySQL, HTML, CSS and JavaScript. Remote.","First employee at the company."],es:["Entrega full stack en varios productos, sobre todo e-commerce con PHP, MySQL, HTML, CSS y JavaScript. Remoto.","Primer empleado de la empresa."],it:["Delivery full stack su più prodotti, soprattutto e-commerce con PHP, MySQL, HTML, CSS e JavaScript. Remoto.","Primo dipendente dell'azienda."]}},
-{c:0,t:"comm",d:["2015-01","2019-10"],co:"EuProgramador",r:{pt:"Criador, instrutor e palestrante",en:"Creator, instructor & speaker",es:"Creador, instructor y speaker",it:"Creatore, istruttore e speaker"},x:{pt:"Meu desafio pessoal de aprender, compartilhar e retribuir: palestras, vídeos, podcasts e textos sobre Go, Elixir, GraphQL, React, Java, Sass, PHP e temas do dia a dia de quem trabalha com tecnologia.",en:"My personal challenge to learn, share and give back: talks, videos, podcasts and writing about Go, Elixir, GraphQL, React, Java, Sass, PHP and the day-to-day of tech professionals.",es:"Mi desafío personal de aprender, compartir y retribuir: charlas, videos, podcasts y textos sobre Go, Elixir, GraphQL, React, Java, Sass, PHP y el día a día de quien trabaja en tecnología.",it:"La mia sfida personale per imparare, condividere e restituire: talk, video, podcast e articoli su Go, Elixir, GraphQL, React, Java, Sass, PHP e la quotidianità di chi lavora nella tecnologia."}},
-{c:0,t:"comm",d:["2015-04","2017-12"],co:".NETCoders",r:{pt:"Speaker voluntário",en:"Volunteer speaker",es:"Speaker voluntario",it:"Speaker volontario"},x:{pt:"Palestras na comunidade .NETCoders.",en:"Talks at the .NETCoders community.",es:"Charlas en la comunidad .NETCoders.",it:"Talk nella community .NETCoders."}},
-{c:0,t:"backend",d:["2015","2016"],co:"IFSP",r:{pt:"Tecnólogo em Análise e Desenvolvimento de Sistemas",en:"Technologist in Systems Analysis & Development",es:"Tecnólogo en Análisis y Desarrollo de Sistemas",it:"Tecnologo in Analisi e Sviluppo di Sistemi"},x:{pt:"Formação em paralelo aos primeiros trabalhos.",en:"Studied alongside my first jobs.",es:"Estudios en paralelo a mis primeros trabajos.",it:"Studi in parallelo ai primi lavori."}},
-{c:0,t:"comm",d:["2016-02","2017-12"],co:"WebSchool",r:{pt:"Instrutor voluntário",en:"Volunteer instructor",es:"Instructor voluntario",it:"Istruttore volontario"},x:{pt:"Ensinando desenvolvimento web.",en:"Teaching web development.",es:"Enseñando desarrollo web.",it:"Insegnando sviluppo web."}},
 {c:0,t:"backend lead",cv:1,where:{pt:"Semi-remoto",en:"Semi-remote",es:"Semi-remoto",it:"Semi-remoto"},d:["2016-05","2016-10"],co:"Like Online",
 r:{pt:"Arquiteto e engenheiro de software",en:"Software Architect & Engineer",es:"Arquitecto e ingeniero de software",it:"Architetto e ingegnere del software"},
 x:{pt:"Reestruturei e implementei o backend de duas startups nascidas na Like, OneFits e GoAhead, incluindo as decisões técnicas. Semi-remoto. O stack começou em Node.js e MongoDB e passou para Go quando a performance pediu. Foi o passo de full stack para responder por um backend.",en:"I rebuilt the backend of two startups born inside Like, OneFits and GoAhead, including the technical decisions. Semi-remote. We started on Node.js and MongoDB and moved to Go when performance needed it. That was the step from full stack to being responsible for a backend.",es:"Reestructuré e implementé el backend de dos startups nacidas en Like, OneFits y GoAhead, decisiones técnicas incluidas. Semi-remoto. Empezamos en Node.js y MongoDB y pasamos a Go cuando la performance lo pidió. Fue el paso de full stack a responder por un backend.",it:"Ho ristrutturato e implementato il backend di due startup nate in Like, OneFits e GoAhead, decisioni tecniche incluse. Semi-remoto. Siamo partiti da Node.js e MongoDB e siamo passati a Go quando serviva performance. È stato il passo dal full stack a rispondere di un backend."},
@@ -562,9 +623,6 @@ b:{pt:["Reestruturação do backend das startups OneFits e GoAhead, incluindo as
 r:{pt:"Desenvolvedor back-end",en:"Back-end Developer",es:"Desarrollador back-end",it:"Sviluppatore back-end"},
 x:{pt:"Primeira vez num time maior. Aprendi o ritmo de startup, negócio incluso, e construí backends em Node.js, GraphQL e MongoDB, além de projetos em Go. A restrição era escalar sem perder confiabilidade.",en:"My first time on a larger team. I learned the startup rhythm, business included, and built backends in Node.js, GraphQL and MongoDB, plus projects in Go. The constraint was scaling without losing reliability.",es:"Primera vez en un equipo más grande. Aprendí el ritmo de una startup, negocio incluido, y construí backends en Node.js, GraphQL y MongoDB, además de proyectos en Go. El punto era escalar sin perder confiabilidad.",it:"Prima volta in un team più grande. Ho imparato il ritmo di una startup, business incluso, e ho costruito backend in Node.js, GraphQL e MongoDB, più progetti in Go. Il vincolo era scalare senza perdere affidabilità."},
 b:{pt:["Backends para uma startup em crescimento: Node.js, GraphQL, MongoDB e Go, com escalabilidade e confiabilidade como restrição."],en:["Backends for a growing startup: Node.js, GraphQL, MongoDB and Go, with scalability and reliability as the constraint."],es:["Backends para una startup en crecimiento: Node.js, GraphQL, MongoDB y Go, con escalabilidad y confiabilidad como restricción."],it:["Backend per una startup in crescita: Node.js, GraphQL, MongoDB e Go, con scalabilità e affidabilità come vincolo."]}},
-{c:1,t:"backend",d:["2016-10","2017-06"],co:"SecretCrew",r:{pt:"Projeto com Giovanny",en:"Project with Giovanny",es:"Proyecto con Giovanny",it:"Progetto con Giovanny"},x:{pt:"Projeto paralelo, com uma API GraphQL.",en:"Side project, with a GraphQL API.",es:"Proyecto paralelo, con una API GraphQL.",it:"Progetto parallelo, con un'API GraphQL."}},
-{c:1,t:"comm",d:["2017-05","now"],co:"Training Center",r:{pt:"Writer & Volunteer",en:"Writer & Volunteer",es:"Writer & Volunteer",it:"Writer & Volunteer"},x:{pt:"Projeto sem fins lucrativos que ajuda devs, iniciantes ou não, com dúvidas de carreira e conexões para criar projetos juntos.",en:"A non-profit helping developers, beginners or not, with career questions and connections to build projects together.",es:"Proyecto sin fines de lucro que ayuda a devs, principiantes o no, con dudas de carrera y conexiones para crear proyectos juntos.",it:"Progetto no-profit che aiuta gli sviluppatori, principianti e non, con dubbi di carriera e contatti per creare progetti insieme."}},
-{c:1,t:"backend",d:["2017-06","2018-12"],co:"Scanbü",r:{pt:"Projeto com Giovanny",en:"Project with Giovanny",es:"Proyecto con Giovanny",it:"Progetto con Giovanny"},x:{pt:"Projeto empreendedor construído em parceria com o Giovanny.",en:"An entrepreneurial project built in partnership with Giovanny.",es:"Proyecto emprendedor construido junto a Giovanny.",it:"Progetto imprenditoriale costruito insieme a Giovanny."}},
 {c:1,t:"backend lead",cv:1,d:["2017-11","2018-03"],co:"NeoPag",
 r:{pt:"Engenheiro de software sênior",en:"Senior Software Engineer",es:"Ingeniero de software senior",it:"Ingegnere del software senior"},
 x:{pt:"Ajudei a criar um produto financeiro do zero: arquitetura de backend, formação do time e condução do projeto. Primeiro contato com Elixir, Phoenix, MongoDB e Postgres. O trabalho de produto daqui seguiu comigo.",en:"I helped create a financial product from scratch: backend architecture, the team and how the project ran. First time with Elixir, Phoenix, MongoDB and Postgres. The product work from here stayed on the path.",es:"Ayudé a crear un producto financiero desde cero: arquitectura de backend, armado del equipo y conducción del proyecto. Primer contacto con Elixir, Phoenix, MongoDB y Postgres. El trabajo de producto de aquí siguió conmigo.",it:"Ho aiutato a creare un prodotto finanziario da zero: architettura backend, formazione del team e guida del progetto. Primo contatto con Elixir, Phoenix, MongoDB e Postgres. Il lavoro di prodotto di qui è rimasto nel percorso."},
@@ -615,7 +673,7 @@ if(saved)root.dataset.theme=saved;else if(matchMedia('(prefers-color-scheme: lig
 document.getElementById('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'light';localStorage.setItem('theme',root.dataset.theme)};
 document.getElementById('y').textContent=new Date().getFullYear();
 const REPOS=[["Dev-Safadao",28],["mail-sender",16],["dymock",12],["golang-graphql-talk",12],["Go-REST",10],["FlutterUsers",0]];
-const COMMY=["2018 — *","2020 — 2021","2017","2017","2015 — 2019","2016 — 2017","2015 — 2017","2017 — *"];
+const COMMY=["2018 — *","2020 — 2021","2017","2017"];
 const FT=["all","ai","mobile","lead","backend","comm"];
 let L='en',filter='all';
 function esc(s){return String(s).replace(/[&<>]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':'&gt;')}
@@ -634,7 +692,7 @@ function renderTL(){const T=I18N[L],tl=document.getElementById('tl');let h='<div
 function renderCV(){const T=I18N[L];
  const items=TL.filter(it=>it.cv).slice().sort((a,b)=>ym(b.d[1],true).localeCompare(ym(a.d[1],true))||ym(b.d[0],false).localeCompare(ym(a.d[0],false)));
  const h=T.cvh;
- document.getElementById('cvroot').innerHTML=`<header><h1>Eliseu Codinhoto</h1><p class="cv-title">${esc(T.cvtitle)}</p><p>${esc(T.cvloc)}</p><p>${esc(T.avail)}</p><p class="cv-contact"><a href="mailto:zeucxb@gmail.com">zeucxb@gmail.com</a> · <a href="https://linkedin.com/in/zeucxb">linkedin.com/in/zeucxb</a> · <a href="https://github.com/zeucxb">github.com/zeucxb</a> · <a href="https://www.youtube.com/@zeucxb">youtube.com/@zeucxb</a> · <a href="https://zeucxb.github.io/">zeucxb.github.io</a></p></header><section><h2>${esc(h[0])}</h2><p>${esc(T.cvsum)}</p></section><section><h2>${esc(h[1])}</h2><ul>${T.groups.map(g=>`<li><strong>${esc(g[0])}:</strong> ${g[1].map(esc).join(', ')}</li>`).join('')}</ul></section><section id="cv-exp"><h2>${esc(h[2])}</h2>${items.map(it=>`<article class="cv-job"><h3>${esc(cvLine(it,L))}</h3><ul>${it.b[L].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('')}</section><section><h2>${esc(h[3])}</h2><ul>${T.edu.map(e=>`<li><strong>${esc(e[0])}</strong> — ${esc(e[1])} — ${esc(e[2])}</li>`).join('')}</ul></section><section><h2>${esc(h[4])}</h2><p>${CERTS.map(esc).join(' · ')}</p></section><section class="cv-langs"><h2>${esc(h[5])}</h2><p>${T.langs.map(esc).join(' · ')}</p></section>`}
+ document.getElementById('cvroot').innerHTML=`<header><h1>Eliseu Codinhoto</h1><p class="cv-title">${esc(T.cvtitle)}</p><p>${esc(T.cvloc)}</p><p>${esc(T.avail)}</p><p class="cv-contact"><a href="mailto:zeucxb@gmail.com">zeucxb@gmail.com</a> · <a href="https://linkedin.com/in/zeucxb">linkedin.com/in/zeucxb</a> · <a href="https://github.com/zeucxb">github.com/zeucxb</a> · <a href="https://www.youtube.com/@zeucxb">youtube.com/@zeucxb</a> · <a href="https://cxb.app/">cxb.app</a></p></header><section><h2>${esc(h[0])}</h2><p>${esc(T.cvsum)}</p></section><section><h2>${esc(h[1])}</h2><ul>${T.groups.map(g=>`<li><strong>${esc(g[0])}:</strong> ${g[1].map(esc).join(', ')}</li>`).join('')}</ul></section><section id="cv-exp"><h2>${esc(h[2])}</h2>${items.map(it=>`<article class="cv-job"><h3>${esc(cvLine(it,L))}</h3><ul>${it.b[L].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('')}</section><section><h2>${esc(h[3])}</h2><ul>${T.edu.map(e=>`<li><strong>${esc(e[0])}</strong> — ${esc(e[1])} — ${esc(e[2])}</li>`).join('')}</ul></section><section><h2>${esc(h[4])}</h2><p>${CERTS.map(esc).join(' · ')}</p></section><section class="cv-langs"><h2>${esc(h[5])}</h2><p>${T.langs.map(esc).join(' · ')}</p></section>`}
 function applyFilter(){document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
  document.querySelectorAll('.item').forEach(it=>it.classList.toggle('hide',filter!=='all'&&!it.dataset.t.split(' ').includes(filter)));
  document.querySelectorAll('.chapter').forEach(c=>c.style.display=filter==='all'?'':'none')}
@@ -649,14 +707,15 @@ function setLang(l,push){if(!I18N[l])l='en';L=l;const T=I18N[l];root.lang=l==='p
  document.getElementById('filters').innerHTML=T.f.map((x,i)=>`<button data-f="${FT[i]}">${x}</button>`).join('');
  document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;applyFilter()});
  document.getElementById('skillsGrid').innerHTML=T.groups.map(g=>`<div class="sk"><h4>${esc(g[0])}</h4><div class="pills">${g[1].map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`).join('');
- document.getElementById('certs').innerHTML=CERTS.map(x=>`<span>${esc(x)}</span>`).join('');
+ document.getElementById('certs').innerHTML=CERTS.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('');
  document.getElementById('langp').innerHTML=T.langs.map(x=>`<span>${esc(x)}</span>`).join('');
  document.getElementById('comm').innerHTML=T.comm.map((x,i)=>`<li>${x}<small>${COMMY[i].replace('*',T.today)}</small></li>`).join('');
- document.getElementById('repos').innerHTML=REPOS.map((r,i)=>`<a class="repo" href="https://github.com/zeucxb/${r[0]}" target="_blank" rel="noopener"><b>${r[0]}</b><p>${T.repos[i]}</p><small>${r[1]?'★ '+r[1]:'Flutter'}</small></a>`).join('');
- document.getElementById('edu').innerHTML=T.edu.map(e=>`<div class="e"><b>${e[0]}</b><br>${e[1]}<br><span>${e[2]}</span></div>`).join('');
+ if(document.getElementById('repos'))document.getElementById('repos').innerHTML=REPOS.map((r,i)=>`<a class="repo" href="https://github.com/zeucxb/${r[0]}" target="_blank" rel="noopener"><b>${r[0]}</b><p>${T.repos[i]}</p><small>${r[1]?'★ '+r[1]:'Flutter'}</small></a>`).join('');
+ document.getElementById('edu').innerHTML=T.edu.slice(0,3).map(e=>`<div class="e"><b>${e[0]}</b><br>${e[1]}<br><span>${e[2]}</span></div>`).join('');
  const pdf=document.getElementById('pdfbtn');pdf.href=PDF[l];pdf.setAttribute('download',PDF[l].slice(1));
  document.title='Eliseu Codinhoto · Senior Staff AI Engineer';
- renderCV();renderTL();typedReset();requestAnimationFrame(fitNav)}
+ renderCV();renderTL();typedReset();requestAnimationFrame(fitNav);const cm=document.getElementById('cvmore'),cr=document.getElementById('cvroot');cm.textContent=cr.classList.contains('open')?T.cvless:T.cvmore}
+document.getElementById('cvmore').onclick=()=>{const cr=document.getElementById('cvroot'),o=cr.classList.toggle('open'),b=document.getElementById('cvmore');b.setAttribute('aria-expanded',o);b.textContent=o?I18N[L].cvless:I18N[L].cvmore}
 const el=document.getElementById('typed');let p=0,i=0,del=false,timer;
 const strip=s=>s.replace(/<[^>]+>/g,'');
 function render(full,n){let out='',c=0,tag=false;for(const ch of full){if(ch==='<')tag=true;if(tag){out+=ch;if(ch==='>')tag=false;continue}if(c<n){out+=ch;c++}}return out}
