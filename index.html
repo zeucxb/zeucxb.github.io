@@ -143,6 +143,14 @@ h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.03em;line-height:1.1;margin:1
 .repo b{display:block;margin-bottom:6px}
 .repo p{color:var(--muted);font-size:.88rem}
 .repo small{color:var(--accent2)}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:border-color .25s,transform .25s}
+.app:hover{border-color:var(--accent);transform:translateY(-4px)}
+.app h3{font-size:1.15rem;letter-spacing:-.01em}
+.app>p{color:var(--muted);font-size:.95rem;flex:1}
+.app-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.app-links .btn{padding:8px 14px;font-size:.88rem;border-radius:10px}
+.app-links .soon{font-size:.82rem;color:var(--muted)}
 /* education */
 .edu{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .edu .e{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -153,13 +161,13 @@ h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.03em;line-height:1.1;margin:1
 footer{text-align:center;padding:30px;color:var(--muted);font-size:.82rem}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s}
 .reveal.show{opacity:1;transform:none}
-.hero-grid>*,.grid2>*,.skills>*,.repos>*,.edu>*,.stats>*{min-width:0}
+.hero-grid>*,.grid2>*,.skills>*,.repos>*,.apps>*,.edu>*,.stats>*{min-width:0}
 @media (max-width:860px){
   .hero{padding-bottom:108px}
   .hero-grid,.grid2,.edu{grid-template-columns:1fr}
   .photo{order:-1}
   .stats{grid-template-columns:repeat(2,1fr)}
-  .skills,.repos{grid-template-columns:1fr}
+  .skills,.repos,.apps{grid-template-columns:1fr}
   .links a:not(.keep){display:none}
 }
 html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}html.pv .item,html.pv .reveal{opacity:1;transform:none}
@@ -226,7 +234,7 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 <nav><div class="wrap">
   <a href="#top" class="logo mono">&lt;eliseu/&gt;</a>
   <div class="links">
-    <a href="#sobre" data-n="0"></a><a href="#trajetoria" data-n="1"></a><a href="#skills" data-n="2"></a><a href="#comunidade" data-n="3"></a><a href="#formacao" data-n="4"></a><a href="#curriculo" class="keep cvnav" data-n="5"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="6"></a>
+    <a href="#sobre" data-n="0"></a><a href="#trajetoria" data-n="1"></a><a href="#skills" data-n="2"></a><a href="#projetos" data-n="3"></a><a href="#comunidade" data-n="4"></a><a href="#formacao" data-n="5"></a><a href="#curriculo" class="keep cvnav" data-n="6"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="7"></a>
     <div class="langs" role="group" aria-label="Language"><button data-l="pt">PT</button><button data-l="en">EN</button><button data-l="es">ES</button><button data-l="it">IT</button></div>
     <button id="theme" aria-label="Theme">◐</button>
   </div>
@@ -281,6 +289,31 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
   <h2><span data-i="h3a"></span> <span class="grad" data-i="h3b"></span></h2>
   <div class="skills" id="skillsGrid"></div>
 </div></section>
+<section id="projetos"><div class="wrap reveal">
+  <p class="kicker" data-i="kp">04 · Projects</p>
+  <h2><span data-i="hpa">Projects</span> <span class="grad" data-i="hpb">I build and run.</span></h2>
+  <p class="lead" data-i="pp">Apps and tools I made end to end: product, code and store releases.</p>
+  <div class="apps">
+    <article class="app">
+      <h3>Piano Cascade</h3>
+      <p data-i="ap1">Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.</p>
+      <div class="pills"><span>Flutter</span><span>MIDI</span><span>Android</span></div>
+      <div class="app-links"><a class="btn" href="https://play.google.com/store/apps/details?id=com.zeucxb.chuva_de_notas" target="_blank" rel="noopener">Google Play</a><a class="btn" href="/piano-cascade/" data-i="lsite">Website</a><span class="soon" data-i="soon">App Store coming soon</span></div>
+    </article>
+    <article class="app">
+      <h3>Calculadora Renda Fixa</h3>
+      <p data-i="ap2">Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.</p>
+      <div class="pills"><span>Flutter</span><span>Android</span><span>iOS</span></div>
+      <div class="app-links"><a class="btn" href="https://play.google.com/store/apps/details?id=com.crazyalienfarm.calculadora_investidor" target="_blank" rel="noopener">Google Play</a><a class="btn" href="https://apps.apple.com/br/app/calculadora-renda-fixa/id6759179976" target="_blank" rel="noopener">App Store</a></div>
+    </article>
+    <article class="app">
+      <h3>Let Me Claude That For You</h3>
+      <p data-i="ap3">A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.</p>
+      <div class="pills"><span>JavaScript</span><span>Web</span></div>
+      <div class="app-links"><a class="btn" href="https://cxb.app/let-me-claude-that-for-you/" target="_blank" rel="noopener" data-i="lopen">Open</a><a class="btn" href="https://github.com/zeucxb/let-me-claude-that-for-you" target="_blank" rel="noopener" data-i="lcode">Code</a></div>
+    </article>
+  </div>
+</div></section>
 <section id="comunidade" style="background:var(--bg2)"><div class="wrap reveal">
   <p class="kicker" data-i="k4"></p>
   <h2><span data-i="h4a"></span> <span class="grad" data-i="h4b"></span></h2>
@@ -332,7 +365,8 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 
 <script>
 const I18N={
-pt:{nav:["Sobre","Trajetória","Skills","Comunidade","Formação","Currículo","Contato"],
+pt:{kp:"04 · Projetos",hpa:"Projetos",hpb:"que eu criei e mantenho.",pp:"Apps e ferramentas que fiz do começo ao fim: produto, código e publicação nas lojas.",ap1:"Importe partituras em PDF e toque junto com as notas caindo, na tela ou com um teclado MIDI.",ap2:"Simule CDB, LCI, LCA e Tesouro com imposto de renda e compare com a poupança.",ap3:"Uma versão bem-humorada do Let Me Google That For You: mande o link e a pergunta abre direto no Claude.",lsite:"Site",lopen:"Abrir",lcode:"Código",soon:"App Store em breve",
+nav:["Sobre","Trajetória","Skills","Projetos","Comunidade","Formação","Currículo","Contato"],
 now:"Hoje: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Oi, eu sou o",
 role:"Construo produto técnico de ponta a ponta. Agora isso é a plataforma de IA: esteira agêntica, RAG e sistemas multiagente.",
 avail:"Cidadão europeu · aberto a vagas na Europa (realocação) ou remotas",
@@ -348,27 +382,28 @@ k2:"02 · Trajetória",h2a:"A trajetória,",h2b:"capítulo a capítulo.",hint:"A
 f:["Tudo","IA","Mobile","Liderança","Backend","Comunidade"],now2:"ATUAL",
 k3:"03 · Skills",h3a:"Ferramentas,",h3b:"por camada.",
 groups:[["IA / LLM",["LLM","RAG","Esteira agêntica","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, dados e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitetura e plataforma",["Desenho de sistemas","Sistemas distribuídos","Arquitetura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Injeção de dependência","Testes unitários","CI/CD","Backstage","Observabilidade (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderança",["Liderança técnica","Desenvolvimento de pessoas","Mentoria","Gestão de projetos","Startups","FinTech"]]],
-k4:"04 · Comunidade",h4a:"Comunidade,",h4b:"artigos e código.",
+k4:"05 · Comunidade",h4a:"Comunidade,",h4b:"artigos e código.",
 p4:'Abri o <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal no YouTube</a> em 2015, aos 17, para registrar o que estudava. Sigo com comunidades, palestras, artigos e open source.',
 ct:"🎤 Comunidade & palestras",art:"✍️ Artigos",os:"🛠️ Open source em destaque",
 comm:["Organizer · FlutterBR / fundador do FlutterSP","Coordenador das trilhas Flutter/Mobile · TDC","Palestra “Golang GraphQL API” · TDC São Paulo","7Masters Go & Programação Funcional · iMasters","Instrutor e palestrante · EuProgramador","Instrutor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
 today:"hoje",
 repos:["Descubra seu nome safadão com um CLI em Node.js.","Um CLI para envio de e-mails.","CLI que simplifica a criação de mocks dinâmicos.","Material da minha palestra no Golang Meetup SP, no Google.","Exemplo de API REST em Go com MongoDB.","Lista de empresas usando Flutter pelo mundo 🌎💙"],
-k5:"05 · Formação",h5a:"Nunca pare",h5b:"de estudar.",p5:"O que eu estudei no caminho, e o que ainda está em curso.",
+k5:"06 · Formação",h5a:"Nunca pare",h5b:"de estudar.",p5:"O que eu estudei no caminho, e o que ainda está em curso.",
 edu:[["Gestão Empresarial","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informática para Negócios","Fatec São Bernardo do Campo Adib Moises Dib","2023 — hoje"],["Tecnólogo em Análise e Desenvolvimento de Sistemas","IFSP","2015 — 2016"],["Inglês","Wise Up","2017 — 2018"],["Técnico em Informática para Internet · Técnico em Informática","ETEC","2013 — 2014"],["Técnico em Programação de Jogos Digitais (não concluído)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificações",lang:"Idiomas",langs:["Português","Inglês · TOEIC 885/990"],
-kcv:"06 · Currículo",hcva:"O currículo,",hcvb:"para leitura rápida.",
+kcv:"07 · Currículo",hcva:"O currículo,",hcvb:"para leitura rápida.",
 pcv:"A mesma trajetória, em formato de currículo. O PDF é gerado a partir desta página.",
 pdf:"Baixar PDF",
 cvh:["Resumo","Competências","Experiência","Formação","Certificações","Idiomas"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasil",
 cvsum:"Engenheiro de produto de ponta a ponta (backend, dados, frontend, mobile, arquitetura). Plataforma de IA: esteira agêntica, RAG e sistemas multiagente.",
-k6:"07 · Contato",h6a:"E-mail ou",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitetura, backend ou produto.",
+k6:"08 · Contato",h6a:"E-mail ou",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitetura, backend ou produto.",
 foot:"São Paulo, Brasil · cidadão europeu",
 ch:[["0","O começo","Full stack no primeiro emprego, do PHP e do MySQL até a tela. O passo seguinte foi passar a responder por um backend."],["I","Backend e startups","Na Like, na Easy Carros e na NeoPag o backend virou o produto: Node, Go, Elixir, time e arquitetura. Na Accenture isso chegou a desenho de sistema para clientes globais. A pergunta depois foi o produto na mão de quem usa."],["II","Produto e mobile","A mesma arquitetura, agora no app. Consultoria de Flutter na Sciensa e, na Remessa, a área de mobile criada do zero. Montar base e time para outras pessoas é o que a escala na XP ia pedir."],["III","Escala na XP","De um app para a plataforma dos outros times: design system em mais de 10 marcas, trilha para quase 200 devs, onboarding 40% menor. Um período curto de gestão, com produtividade 30% maior, devolveu o foco ao sistema inteiro."],["IV","Plataforma e IA","Na Kueski, escala e qualidade para mais de 10 milhões de usuários: Backstage, lint e analyze 60% menores, cold start 10% menor. O fluxo AI-first dali é o trabalho de agora, na AI Platform do Safra: esteira agêntica, RAG e sistemas multiagente."]],
 undated:"sem data"},
-en:{nav:["About","Journey","Skills","Community","Education","Resume","Contact"],
+en:{kp:"04 · Projects",hpa:"Projects",hpb:"I build and run.",pp:"Apps and tools I made end to end: product, code and store releases.",ap1:"Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.",ap2:"Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.",ap3:"A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.",lsite:"Website",lopen:"Open",lcode:"Code",soon:"App Store coming soon",
+nav:["About","Journey","Skills","Projects","Community","Education","Resume","Contact"],
 now:"Now: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hi, I'm",
 role:"I build technical products end to end. Right now that is the AI platform: agentic workflows, RAG and multi-agent systems.",
 avail:"EU citizen · open to roles in Europe (relocation) or remote",
@@ -384,27 +419,28 @@ k2:"02 · Journey",h2a:"The path,",h2b:"chapter by chapter.",hint:"Open a card f
 f:["All","AI","Mobile","Leadership","Backend","Community"],now2:"CURRENT",
 k3:"03 · Skills",h3a:"Tools,",h3b:"by layer.",
 groups:[["AI / LLM",["LLM","RAG","Agentic workflows","AI agents","Multi-agent systems","AI platform","AI-first DevEx"]],["Backend, data & cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architecture & platform",["System design","Distributed systems","Software architecture","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Observability (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend & mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Technical leadership","People development","Mentorship","Project management","Startups","FinTech"]]],
-k4:"04 · Community",h4a:"Community,",h4b:"writing and code.",
+k4:"05 · Community",h4a:"Community,",h4b:"writing and code.",
 p4:'I opened my <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">YouTube channel</a> in 2015, at 17, to record what I was studying. I still do communities, talks, articles and open source.',
 ct:"🎤 Community & talks",art:"✍️ Articles",os:"🛠️ Featured open source",
 comm:["Organizer · FlutterBR / founder of FlutterSP","Flutter/Mobile track coordinator · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go & Functional Programming · iMasters","Instructor & speaker · EuProgramador","Instructor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
 today:"now",
 repos:["Find your “safadão” name with a Node.js CLI.","A CLI email sender.","A CLI that simplifies creating dynamic mocks.","Slides/code from my talk at Golang Meetup SP, at Google.","A simple Go REST API example with MongoDB.","A list of companies using Flutter around the world 🌎💙"],
-k5:"05 · Education",h5a:"Never stop",h5b:"learning.",p5:"What I studied along the way, and what is still in progress.",
+k5:"06 · Education",h5a:"Never stop",h5b:"learning.",p5:"What I studied along the way, and what is still in progress.",
 edu:[["Business Management","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["IT for Business","Fatec São Bernardo do Campo Adib Moises Dib","2023 — now"],["Technologist in Systems Analysis & Development","IFSP","2015 — 2016"],["English","Wise Up","2017 — 2018"],["IT for Internet Technician · IT Technician","ETEC","2013 — 2014"],["Digital Games Programming Technician (not completed)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certifications",lang:"Languages",langs:["Portuguese","English · TOEIC 885/990"],
-kcv:"06 · Resume",hcva:"The résumé,",hcvb:"for a quick read.",
+kcv:"07 · Resume",hcva:"The résumé,",hcvb:"for a quick read.",
 pcv:"The same path as the timeline, in résumé form. The PDF is generated from this page.",
 pdf:"Download PDF",
 cvh:["Summary","Skills","Experience","Education","Certifications","Languages"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brazil",
 cvsum:"End-to-end product engineer (backend, data, frontend, mobile, architecture). AI platform: agentic workflows, RAG and multi-agent systems.",
-k6:"07 · Contact",h6a:"Email or",h6b:"LinkedIn.",p6:"AI platform, architecture, backend or product.",
+k6:"08 · Contact",h6a:"Email or",h6b:"LinkedIn.",p6:"AI platform, architecture, backend or product.",
 foot:"São Paulo, Brazil · EU citizen",
 ch:[["0","The beginning","Full stack on the first job, from PHP and MySQL through to the screen. The next step was to start being responsible for a backend."],["I","Backend and startups","At Like, Easy Carros and NeoPag the backend became the product: Node, Go, Elixir, the team and the architecture. At Accenture that turned into system design for global clients. The question after that was the product in someone's hands."],["II","Product and mobile","The same architecture, now in the app. Flutter consulting at Sciensa, then a mobile area built from scratch at Remessa. Setting up the base and the team for other people is what scale at XP would ask for."],["III","Scale at XP","From one app to a platform for other teams: a design system across more than 10 brands, a path for almost 200 developers, onboarding 40% shorter. A short stretch in management, with productivity up 30%, sent the focus back to the whole system."],["IV","Platform and AI","At Kueski, scale and quality for more than 10 million users: Backstage, lint and analyze issues down 60%, cold start down 10%. The AI-first workflow from there is the work now, on Safra's AI Platform: agentic workflows, RAG and multi-agent systems."]],
 undated:"undated"},
-es:{nav:["Sobre mí","Trayectoria","Skills","Comunidad","Formación","Currículum","Contacto"],
+es:{kp:"04 · Proyectos",hpa:"Proyectos",hpb:"que creé y mantengo.",pp:"Apps y herramientas que hice de principio a fin: producto, código y publicación en las tiendas.",ap1:"Importa partituras en PDF y toca junto a las notas que caen, en la pantalla o con un teclado MIDI.",ap2:"Simula renta fija brasileña (CDB, LCI, LCA y Tesoro) con impuesto sobre la renta y compárala con el ahorro.",ap3:"Una versión divertida de Let Me Google That For You: envía el enlace y la pregunta se abre directo en Claude.",lsite:"Sitio",lopen:"Abrir",lcode:"Código",soon:"App Store próximamente",
+nav:["Sobre mí","Trayectoria","Skills","Proyectos","Comunidad","Formación","Currículum","Contacto"],
 now:"Hoy: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hola, soy",
 role:"Construyo producto técnico de punta a punta. Ahora eso es la plataforma de IA: flujos agénticos, RAG y sistemas multiagente.",
 avail:"Ciudadano de la UE · abierto a puestos en Europa (reubicación) o en remoto",
@@ -420,27 +456,28 @@ k2:"02 · Trayectoria",h2a:"La trayectoria,",h2b:"capítulo a capítulo.",hint:"
 f:["Todo","IA","Mobile","Liderazgo","Backend","Comunidad"],now2:"ACTUAL",
 k3:"03 · Skills",h3a:"Herramientas,",h3b:"por capa.",
 groups:[["IA / LLM",["LLM","RAG","Flujos agénticos","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, datos y cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitectura y plataforma",["Diseño de sistemas","Sistemas distribuidos","Arquitectura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Inyección de dependencias","Pruebas unitarias","CI/CD","Backstage","Observabilidad (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend y mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderazgo",["Liderazgo técnico","Desarrollo de personas","Mentoría","Gestión de proyectos","Startups","FinTech"]]],
-k4:"04 · Comunidad",h4a:"Comunidad,",h4b:"textos y código.",
+k4:"05 · Comunidad",h4a:"Comunidad,",h4b:"textos y código.",
 p4:'Abrí mi <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal de YouTube</a> en 2015, a los 17, para registrar lo que estudiaba. Sigo con comunidades, charlas, artículos y open source.',
 ct:"🎤 Comunidad y charlas",art:"✍️ Artículos",os:"🛠️ Open source destacado",
 comm:["Organizer · FlutterBR / fundador de FlutterSP","Coordinador de los tracks Flutter/Mobile · TDC","Charla “Golang GraphQL API” · TDC São Paulo","7Masters Go y Programación Funcional · iMasters","Instructor y speaker · EuProgramador","Instructor · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
 today:"hoy",
 repos:["Descubre tu nombre “safadão” con un CLI en Node.js.","Un CLI para enviar e-mails.","CLI que simplifica la creación de mocks dinámicos.","Material de mi charla en el Golang Meetup SP, en Google.","Ejemplo de API REST en Go con MongoDB.","Lista de empresas que usan Flutter en el mundo 🌎💙"],
-k5:"05 · Formación",h5a:"Nunca dejes",h5b:"de estudiar.",p5:"Lo que estudié en el camino, y lo que sigue en curso.",
+k5:"06 · Formación",h5a:"Nunca dejes",h5b:"de estudiar.",p5:"Lo que estudié en el camino, y lo que sigue en curso.",
 edu:[["Gestión Empresarial","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informática para Negocios","Fatec São Bernardo do Campo Adib Moises Dib","2023 — hoy"],["Tecnólogo en Análisis y Desarrollo de Sistemas","IFSP","2015 — 2016"],["Inglés","Wise Up","2017 — 2018"],["Técnico en Informática para Internet · Técnico en Informática","ETEC","2013 — 2014"],["Técnico en Programación de Videojuegos (no concluido)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificaciones",lang:"Idiomas",langs:["Portugués","Inglés · TOEIC 885/990"],
-kcv:"06 · Currículum",hcva:"El currículum,",hcvb:"para una lectura rápida.",
+kcv:"07 · Currículum",hcva:"El currículum,",hcvb:"para una lectura rápida.",
 pcv:"La misma trayectoria, en formato de currículum. El PDF se genera desde esta página.",
 pdf:"Descargar PDF",
 cvh:["Resumen","Competencias","Experiencia","Formación","Certificaciones","Idiomas"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasil",
 cvsum:"Ingeniero de producto de punta a punta (backend, datos, frontend, mobile, arquitectura). Plataforma de IA: flujos agénticos, RAG y sistemas multiagente.",
-k6:"07 · Contacto",h6a:"Email o",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitectura, backend o producto.",
+k6:"08 · Contacto",h6a:"Email o",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitectura, backend o producto.",
 foot:"São Paulo, Brasil · ciudadano de la UE",
 ch:[["0","El comienzo","Full stack en el primer empleo, de PHP y MySQL hasta la pantalla. El paso siguiente fue pasar a responder por un backend."],["I","Backend y startups","En Like, Easy Carros y NeoPag el backend se volvió el producto: Node, Go, Elixir, el equipo y la arquitectura. En Accenture eso pasó a diseño de sistemas para clientes globales. La pregunta de después fue el producto en la mano de quien lo usa."],["II","Producto y mobile","La misma arquitectura, ahora en la app. Consultoría Flutter en Sciensa y, en Remessa, el área mobile creada desde cero. Armar la base y el equipo para otras personas es lo que la escala en XP iba a pedir."],["III","Escala en XP","De una app a la plataforma de otros equipos: design system en más de 10 marcas, ruta para casi 200 devs, onboarding un 40% más corto. Un tramo breve de gestión, con productividad un 30% mayor, devolvió el foco al sistema entero."],["IV","Plataforma e IA","En Kueski, escala y calidad para más de 10 millones de usuarios: Backstage, lint y analyze un 60% menores, cold start un 10% menor. El flujo AI-first de ahí es el trabajo de ahora, en la AI Platform de Safra: flujos agénticos, RAG y sistemas multiagente."]],
 undated:"sin fecha"},
-it:{nav:["Chi sono","Percorso","Skills","Community","Formazione","Curriculum","Contatti"],
+it:{kp:"04 · Progetti",hpa:"Progetti",hpb:"che ho creato e curo.",pp:"App e strumenti realizzati dall'inizio alla fine: prodotto, codice e pubblicazione negli store.",ap1:"Importa spartiti da PDF e suona seguendo le note che cadono, sullo schermo o con una tastiera MIDI.",ap2:"Simula il reddito fisso brasiliano (CDB, LCI, LCA e titoli di Stato) con le tasse e confrontalo con il risparmio.",ap3:"Una versione scherzosa di Let Me Google That For You: invii il link e la domanda si apre direttamente in Claude.",lsite:"Sito",lopen:"Apri",lcode:"Codice",soon:"App Store in arrivo",
+nav:["Chi sono","Percorso","Skills","Progetti","Community","Formazione","Curriculum","Contatti"],
 now:"Oggi: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Ciao, sono",
 role:"Costruisco il prodotto tecnico per intero. Oggi il focus è la piattaforma di IA: flussi agentici, RAG e sistemi multiagente.",
 avail:"Cittadino UE · disponibile a ruoli in Europa (trasferimento) o da remoto",
@@ -456,23 +493,23 @@ k2:"02 · Percorso",h2a:"Il percorso,",h2b:"capitolo per capitolo.",hint:"Apri u
 f:["Tutto","IA","Mobile","Leadership","Backend","Community"],now2:"ATTUALE",
 k3:"03 · Skills",h3a:"Strumenti,",h3b:"per strato.",
 groups:[["IA / LLM",["LLM","RAG","Flussi agentici","Agenti di IA","Sistemi multiagente","Piattaforma di IA","AI-first DevEx"]],["Backend, dati e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architettura e piattaforma",["System design","Sistemi distribuiti","Architettura del software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Osservabilità (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Leadership tecnica","Sviluppo delle persone","Mentoring","Gestione progetti","Startup","FinTech"]]],
-k4:"04 · Community",h4a:"Community,",h4b:"testi e codice.",
+k4:"05 · Community",h4a:"Community,",h4b:"testi e codice.",
 p4:'Ho aperto il <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canale YouTube</a> nel 2015, a 17 anni, per registrare ciò che studiavo. Continuo con community, talk, articoli e open source.',
 ct:"🎤 Community e talk",art:"✍️ Articoli",os:"🛠️ Open source in evidenza",
 comm:["Organizer · FlutterBR / fondatore di FlutterSP","Coordinatore delle track Flutter/Mobile · TDC","Talk “Golang GraphQL API” · TDC São Paulo","7Masters Go e Programmazione Funzionale · iMasters","Istruttore e speaker · EuProgramador","Istruttore · WebSchool","Speaker · .NETCoders","Writer & Volunteer · Training Center"],
 today:"oggi",
 repos:["Scopri il tuo nome “safadão” con una CLI in Node.js.","Una CLI per inviare e-mail.","CLI che semplifica la creazione di mock dinamici.","Materiale del mio talk al Golang Meetup SP, da Google.","Esempio di API REST in Go con MongoDB.","Elenco di aziende che usano Flutter nel mondo 🌎💙"],
-k5:"05 · Formazione",h5a:"Non smettere mai",h5b:"di studiare.",p5:"Quello che ho studiato lungo il percorso, e quello che è ancora in corso.",
+k5:"06 · Formazione",h5a:"Non smettere mai",h5b:"di studiare.",p5:"Quello che ho studiato lungo il percorso, e quello che è ancora in corso.",
 edu:[["Gestione Aziendale","Fatec São Bernardo do Campo Adib Moises Dib","2024 — 2027"],["Informatica per il Business","Fatec São Bernardo do Campo Adib Moises Dib","2023 — oggi"],["Tecnologo in Analisi e Sviluppo di Sistemi","IFSP","2015 — 2016"],["Inglese","Wise Up","2017 — 2018"],["Tecnico Informatico per Internet · Tecnico Informatico","ETEC","2013 — 2014"],["Tecnico in Programmazione di Videogiochi (non completato)","ETEC","2015"],["Webmaster","Alpha Brasil","2012 — 2013"]],
 cert:"Certificazioni",lang:"Lingue",langs:["Portoghese","Inglese · TOEIC 885/990"],
-kcv:"06 · Curriculum",hcva:"Il curriculum,",hcvb:"per una lettura rapida.",
+kcv:"07 · Curriculum",hcva:"Il curriculum,",hcvb:"per una lettura rapida.",
 pcv:"Lo stesso percorso, in formato curriculum. Il PDF è generato da questa pagina.",
 pdf:"Scarica PDF",
 cvh:["Profilo","Competenze","Esperienza","Formazione","Certificazioni","Lingue"],
 cvtitle:"Senior Staff AI Engineer · AI Platform @ Safra",
 cvloc:"São Paulo, Brasile",
 cvsum:"Ingegnere di prodotto end to end (backend, dati, frontend, mobile, architettura). Piattaforma di IA: flussi agentici, RAG e sistemi multiagente.",
-k6:"07 · Contatti",h6a:"Email o",h6b:"LinkedIn.",p6:"Piattaforma di IA, architettura, backend o prodotto.",
+k6:"08 · Contatti",h6a:"Email o",h6b:"LinkedIn.",p6:"Piattaforma di IA, architettura, backend o prodotto.",
 foot:"São Paulo, Brasile · cittadino UE",
 ch:[["0","L'inizio","Full stack nel primo lavoro, da PHP e MySQL fino allo schermo. Il passo dopo è stato iniziare a rispondere di un backend."],["I","Backend e startup","In Like, Easy Carros e NeoPag il backend è diventato il prodotto: Node, Go, Elixir, il team e l'architettura. In Accenture questo è diventato system design per clienti globali. La domanda successiva è stata il prodotto in mano a chi lo usa."],["II","Prodotto e mobile","La stessa architettura, ora nell'app. Consulenza Flutter in Sciensa e, in Remessa, l'area mobile creata da zero. Mettere in piedi base e team per altre persone è ciò che la scala in XP avrebbe chiesto."],["III","Scala in XP","Da un'app alla piattaforma degli altri team: design system per più di 10 brand, percorso per quasi 200 dev, onboarding più corto del 40%. Un periodo breve di gestione, con produttività più alta del 30%, ha riportato il focus sull'intero sistema."],["IV","Piattaforma e IA","In Kueski, scala e qualità per più di 10 milioni di utenti: Backstage, lint e analyze più bassi del 60%, cold start più basso del 10%. Il flusso AI-first di lì è il lavoro di adesso, nella AI Platform di Safra: flussi agentici, RAG e sistemi multiagente."]],
 undated:"senza data"}
