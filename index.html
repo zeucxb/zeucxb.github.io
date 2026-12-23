@@ -143,14 +143,30 @@ h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.03em;line-height:1.1;margin:1
 .repo b{display:block;margin-bottom:6px}
 .repo p{color:var(--muted);font-size:.88rem}
 .repo small{color:var(--accent2)}
-.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
-.app{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:border-color .25s,transform .25s}
-.app:hover{border-color:var(--accent);transform:translateY(-4px)}
-.app h3{font-size:1.15rem;letter-spacing:-.01em}
+.projects{position:relative;background:var(--bg2);overflow:hidden}
+.projects::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:radial-gradient(60% 60% at 50% 100%,color-mix(in srgb,var(--accent2) 18%,transparent),transparent 70%);pointer-events:none}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:40px;position:relative}
+.app{--a:var(--accent);position:relative;isolation:isolate;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:14px;overflow:hidden;transition:transform .35s,box-shadow .35s,border-color .35s}
+.app-calc{--a:var(--accent3)}.app-lmc{--a:var(--accent2)}
+.app::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 20%,transparent))}
+.app::after{content:"";position:absolute;z-index:-1;width:260px;height:260px;top:-130px;right:-110px;border-radius:50%;background:var(--a);filter:blur(70px);opacity:.14;transition:opacity .35s,transform .35s}
+.app:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--a) 55%,var(--line));box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--a) 25%,transparent)}
+.app:hover::after{opacity:.28;transform:scale(1.15)}
+.app-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.app-icon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,var(--bg2)),var(--bg2));border:1px solid color-mix(in srgb,var(--a) 35%,var(--line));box-shadow:0 10px 24px -12px var(--a)}
+.app-badge{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--a);border:1px solid color-mix(in srgb,var(--a) 40%,transparent);background:color-mix(in srgb,var(--a) 10%,transparent);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.app h3{font-size:1.3rem;letter-spacing:-.02em;line-height:1.2}
 .app>p{color:var(--muted);font-size:.95rem;flex:1}
-.app-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.app-links .btn{padding:8px 14px;font-size:.88rem;border-radius:10px}
-.app-links .soon{font-size:.82rem;color:var(--muted)}
+.app-tags{display:flex;flex-wrap:wrap;gap:6px}
+.app-tags span{font-size:.75rem;color:var(--muted);border:1px solid var(--line);padding:3px 10px;border-radius:999px;background:var(--bg2)}
+.app-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.store{display:inline-flex;align-items:center;gap:9px;padding:8px 14px 8px 12px;border-radius:12px;text-decoration:none;background:var(--text);color:var(--bg);border:1px solid var(--text);transition:transform .2s,box-shadow .2s;max-width:100%}
+.store:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px var(--a)}
+.store svg{width:20px;height:20px;fill:currentColor;flex:none}
+.store>span{display:flex;flex-direction:column;line-height:1.1;font-weight:700;font-size:.92rem}
+.store small{font-size:.64rem;font-weight:500;opacity:.8;letter-spacing:.02em}
+.store.soon{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:default}
+.store.soon:hover{transform:none;box-shadow:none}
 /* education */
 .edu{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .edu .e{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -234,7 +250,7 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 <nav><div class="wrap">
   <a href="#top" class="logo mono">&lt;eliseu/&gt;</a>
   <div class="links">
-    <a href="#sobre" data-n="0"></a><a href="#trajetoria" data-n="1"></a><a href="#skills" data-n="2"></a><a href="#projetos" data-n="3"></a><a href="#comunidade" data-n="4"></a><a href="#formacao" data-n="5"></a><a href="#curriculo" class="keep cvnav" data-n="6"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="7"></a>
+    <a href="#projetos" data-n="0"></a><a href="#sobre" data-n="1"></a><a href="#trajetoria" data-n="2"></a><a href="#skills" data-n="3"></a><a href="#comunidade" data-n="4"></a><a href="#formacao" data-n="5"></a><a href="#curriculo" class="keep cvnav" data-n="6"><span class="full"></span><span class="short">CV</span></a><a href="#contato" class="keep contact" data-n="7"></a>
     <div class="langs" role="group" aria-label="Language"><button data-l="pt">PT</button><button data-l="en">EN</button><button data-l="es">ES</button><button data-l="it">IT</button></div>
     <button id="theme" aria-label="Theme">◐</button>
   </div>
@@ -262,6 +278,34 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
   </div>
   <div class="scroll"><span data-i="scroll"></span><span class="mouse"></span></div>
 </header>
+<section id="projetos" class="projects"><div class="wrap reveal">
+  <p class="kicker" data-i="kp">01 · Projects</p>
+  <h2><span data-i="hpa">Projects</span> <span class="grad" data-i="hpb">I build and run.</span></h2>
+  <p class="lead" data-i="pp">Apps and tools I made end to end: product, code and store releases.</p>
+  <div class="apps">
+    <article class="app app-piano">
+      <div class="app-top"><span class="app-icon" aria-hidden="true">🎹</span><span class="app-badge" data-i="bnew">New</span></div>
+      <h3>Piano Cascade</h3>
+      <p data-i="ap1">Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.</p>
+      <div class="app-tags"><span>Flutter</span><span>MIDI</span><span>PDF</span></div>
+      <div class="app-links"><a class="store" href="https://play.google.com/store/apps/details?id=com.zeucxb.chuva_de_notas" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.6-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg><span><small data-i="lget">Get it on</small>Google Play</span></a><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.2 5.5c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small data-i="soon">Coming soon</small>App Store</span></span></div>
+    </article>
+    <article class="app app-calc">
+      <div class="app-top"><span class="app-icon" aria-hidden="true">📈</span><span class="app-badge" data-i="blive">Live</span></div>
+      <h3>Calculadora Renda Fixa</h3>
+      <p data-i="ap2">Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.</p>
+      <div class="app-tags"><span>Flutter</span><span>Android</span><span>iOS</span></div>
+      <div class="app-links"><a class="store" href="https://play.google.com/store/apps/details?id=com.crazyalienfarm.calculadora_investidor" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.6-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg><span><small data-i="lget">Get it on</small>Google Play</span></a><a class="store" href="https://apps.apple.com/br/app/calculadora-renda-fixa/id6759179976" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.2 5.5c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small data-i="ldl">Download on the</small>App Store</span></a></div>
+    </article>
+    <article class="app app-lmc">
+      <div class="app-top"><span class="app-icon" aria-hidden="true">✨</span><span class="app-badge" data-i="bweb">Web</span></div>
+      <h3>Let Me Claude That For You</h3>
+      <p data-i="ap3">A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.</p>
+      <div class="app-tags"><span>JavaScript</span><span>HTML</span><span>CSS</span></div>
+      <div class="app-links"><a class="store" href="https://cxb.app/let-me-claude-that-for-you/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span><small>cxb.app</small><span data-i="lopen">Open</span></span></a><a class="store" href="https://github.com/zeucxb/let-me-claude-that-for-you" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span><small>GitHub</small><span data-i="lcode">Code</span></span></a></div>
+    </article>
+  </div>
+</div></section>
 <section id="sobre"><div class="wrap reveal">
   <p class="kicker" data-i="k1"></p>
   <h2><span data-i="h1a"></span><br><span class="grad" data-i="h1b"></span></h2>
@@ -288,31 +332,6 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
   <p class="kicker" data-i="k3"></p>
   <h2><span data-i="h3a"></span> <span class="grad" data-i="h3b"></span></h2>
   <div class="skills" id="skillsGrid"></div>
-</div></section>
-<section id="projetos"><div class="wrap reveal">
-  <p class="kicker" data-i="kp">04 · Projects</p>
-  <h2><span data-i="hpa">Projects</span> <span class="grad" data-i="hpb">I build and run.</span></h2>
-  <p class="lead" data-i="pp">Apps and tools I made end to end: product, code and store releases.</p>
-  <div class="apps">
-    <article class="app">
-      <h3>Piano Cascade</h3>
-      <p data-i="ap1">Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.</p>
-      <div class="pills"><span>Flutter</span><span>MIDI</span><span>Android</span></div>
-      <div class="app-links"><a class="btn" href="https://play.google.com/store/apps/details?id=com.zeucxb.chuva_de_notas" target="_blank" rel="noopener">Google Play</a><a class="btn" href="/piano-cascade/" data-i="lsite">Website</a><span class="soon" data-i="soon">App Store coming soon</span></div>
-    </article>
-    <article class="app">
-      <h3>Calculadora Renda Fixa</h3>
-      <p data-i="ap2">Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.</p>
-      <div class="pills"><span>Flutter</span><span>Android</span><span>iOS</span></div>
-      <div class="app-links"><a class="btn" href="https://play.google.com/store/apps/details?id=com.crazyalienfarm.calculadora_investidor" target="_blank" rel="noopener">Google Play</a><a class="btn" href="https://apps.apple.com/br/app/calculadora-renda-fixa/id6759179976" target="_blank" rel="noopener">App Store</a></div>
-    </article>
-    <article class="app">
-      <h3>Let Me Claude That For You</h3>
-      <p data-i="ap3">A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.</p>
-      <div class="pills"><span>JavaScript</span><span>Web</span></div>
-      <div class="app-links"><a class="btn" href="https://cxb.app/let-me-claude-that-for-you/" target="_blank" rel="noopener" data-i="lopen">Open</a><a class="btn" href="https://github.com/zeucxb/let-me-claude-that-for-you" target="_blank" rel="noopener" data-i="lcode">Code</a></div>
-    </article>
-  </div>
 </div></section>
 <section id="comunidade" style="background:var(--bg2)"><div class="wrap reveal">
   <p class="kicker" data-i="k4"></p>
@@ -365,22 +384,22 @@ html.pv .hero{min-height:auto;padding:150px 0 90px}html.pv .scroll{display:none}
 
 <script>
 const I18N={
-pt:{kp:"04 · Projetos",hpa:"Projetos",hpb:"que eu criei e mantenho.",pp:"Apps e ferramentas que fiz do começo ao fim: produto, código e publicação nas lojas.",ap1:"Importe partituras em PDF e toque junto com as notas caindo, na tela ou com um teclado MIDI.",ap2:"Simule CDB, LCI, LCA e Tesouro com imposto de renda e compare com a poupança.",ap3:"Uma versão bem-humorada do Let Me Google That For You: mande o link e a pergunta abre direto no Claude.",lsite:"Site",lopen:"Abrir",lcode:"Código",soon:"App Store em breve",
-nav:["Sobre","Trajetória","Skills","Projetos","Comunidade","Formação","Currículo","Contato"],
+pt:{bnew:"Novo",blive:"No ar",bweb:"Web",lget:"Disponível no",ldl:"Baixe na",kp:"01 · Projetos",hpa:"Projetos",hpb:"que eu criei e mantenho.",pp:"Apps e ferramentas que fiz do começo ao fim: produto, código e publicação nas lojas.",ap1:"Importe partituras em PDF e toque junto com as notas caindo, na tela ou com um teclado MIDI.",ap2:"Simule CDB, LCI, LCA e Tesouro com imposto de renda e compare com a poupança.",ap3:"Uma versão bem-humorada do Let Me Google That For You: mande o link e a pergunta abre direto no Claude.",lsite:"Site",lopen:"Abrir",lcode:"Código",soon:"Em breve",
+nav:["Projetos","Sobre","Trajetória","Skills","Comunidade","Formação","Currículo","Contato"],
 now:"Hoje: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Oi, eu sou o",
 role:"Construo produto técnico de ponta a ponta. Agora isso é a plataforma de IA: esteira agêntica, RAG e sistemas multiagente.",
 avail:"Cidadão europeu · aberto a vagas na Europa (realocação) ou remotas",
 typed:["<b>Senior Staff</b> AI Engineer no Safra","Product engineer, <b>ponta a ponta</b>","<b>Esteira agêntica</b>, RAG, multiagentes","Backend, dados, front, <b>arquitetura</b>","<b>+10 anos</b> construindo produtos","Curioso desde os <b>11 anos</b>"],
 cta:"Ver a trajetória →",scroll:"role pra baixo",
-k1:"01 · Sobre",h1a:"Full stack, depois plataforma,",h1b:"agora a camada de IA.",
+k1:"02 · Sobre",h1a:"Full stack, depois plataforma,",h1b:"agora a camada de IA.",
 p1:"Aos 11 anos, descobrir o código foi como ganhar superpoderes: dava pra criar qualquer coisa a partir de nada. Essa vontade de construir é o fio da minha trajetória.",
 p2:"Ela me levou de full stack a backend e dados em startups, depois à arquitetura de produto e à plataforma em escala, cada etapa abrindo a próxima. Hoje sou Senior Staff AI Engineer na AI Platform do Safra, construindo esteira agêntica, RAG e sistemas multiagente.",
 exec:"Resumo executivo",
 st:["anos construindo software","de usuários impactados pelas minhas soluções","empresas, de startups a bancos e fintechs","backend, dados, front, mobile e IA"],
 sn:["Milhões","Ponta a ponta"],
-k2:"02 · Trajetória",h2a:"A trajetória,",h2b:"capítulo a capítulo.",hint:"Abra um card para o detalhe. Os filtros separam o trabalho por tipo.",
+k2:"03 · Trajetória",h2a:"A trajetória,",h2b:"capítulo a capítulo.",hint:"Abra um card para o detalhe. Os filtros separam o trabalho por tipo.",
 f:["Tudo","IA","Mobile","Liderança","Backend","Comunidade"],now2:"ATUAL",
-k3:"03 · Skills",h3a:"Ferramentas,",h3b:"por camada.",
+k3:"04 · Skills",h3a:"Ferramentas,",h3b:"por camada.",
 groups:[["IA / LLM",["LLM","RAG","Esteira agêntica","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, dados e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitetura e plataforma",["Desenho de sistemas","Sistemas distribuídos","Arquitetura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Injeção de dependência","Testes unitários","CI/CD","Backstage","Observabilidade (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderança",["Liderança técnica","Desenvolvimento de pessoas","Mentoria","Gestão de projetos","Startups","FinTech"]]],
 k4:"05 · Comunidade",h4a:"Comunidade,",h4b:"artigos e código.",
 p4:'Abri o <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal no YouTube</a> em 2015, aos 17, para registrar o que estudava. Sigo com comunidades, palestras, artigos e open source.',
@@ -402,22 +421,22 @@ k6:"08 · Contato",h6a:"E-mail ou",h6b:"LinkedIn.",p6:"Plataforma de IA, arquite
 foot:"São Paulo, Brasil · cidadão europeu",
 ch:[["0","O começo","Full stack no primeiro emprego, do PHP e do MySQL até a tela. O passo seguinte foi passar a responder por um backend."],["I","Backend e startups","Na Like, na Easy Carros e na NeoPag o backend virou o produto: Node, Go, Elixir, time e arquitetura. Na Accenture isso chegou a desenho de sistema para clientes globais. A pergunta depois foi o produto na mão de quem usa."],["II","Produto e mobile","A mesma arquitetura, agora no app. Consultoria de Flutter na Sciensa e, na Remessa, a área de mobile criada do zero. Montar base e time para outras pessoas é o que a escala na XP ia pedir."],["III","Escala na XP","De um app para a plataforma dos outros times: design system em mais de 10 marcas, trilha para quase 200 devs, onboarding 40% menor. Um período curto de gestão, com produtividade 30% maior, devolveu o foco ao sistema inteiro."],["IV","Plataforma e IA","Na Kueski, escala e qualidade para mais de 10 milhões de usuários: Backstage, lint e analyze 60% menores, cold start 10% menor. O fluxo AI-first dali é o trabalho de agora, na AI Platform do Safra: esteira agêntica, RAG e sistemas multiagente."]],
 undated:"sem data"},
-en:{kp:"04 · Projects",hpa:"Projects",hpb:"I build and run.",pp:"Apps and tools I made end to end: product, code and store releases.",ap1:"Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.",ap2:"Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.",ap3:"A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.",lsite:"Website",lopen:"Open",lcode:"Code",soon:"App Store coming soon",
-nav:["About","Journey","Skills","Projects","Community","Education","Resume","Contact"],
+en:{bnew:"New",blive:"Live",bweb:"Web",lget:"Get it on",ldl:"Download on the",kp:"01 · Projects",hpa:"Projects",hpb:"I build and run.",pp:"Apps and tools I made end to end: product, code and store releases.",ap1:"Import sheet music from a PDF and play along with falling notes, by touch or with a MIDI keyboard.",ap2:"Simulate Brazilian fixed income (CDB, LCI, LCA and Treasury bonds) with income tax, compared to savings.",ap3:"A playful take on Let Me Google That For You: send the link and the question opens straight in Claude.",lsite:"Website",lopen:"Open",lcode:"Code",soon:"Coming soon",
+nav:["Projects","About","Journey","Skills","Community","Education","Resume","Contact"],
 now:"Now: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hi, I'm",
 role:"I build technical products end to end. Right now that is the AI platform: agentic workflows, RAG and multi-agent systems.",
 avail:"EU citizen · open to roles in Europe (relocation) or remote",
 typed:["<b>Senior Staff</b> AI Engineer at Safra","Product engineer, <b>end to end</b>","<b>Agentic workflows</b>, RAG, multi-agent","Backend, data, front, <b>architecture</b>","<b>10+ years</b> building products","Curious since age <b>11</b>"],
 cta:"See the path →",scroll:"scroll down",
-k1:"01 · About",h1a:"Full stack, then platform,",h1b:"now the AI layer.",
+k1:"02 · About",h1a:"Full stack, then platform,",h1b:"now the AI layer.",
 p1:"At 11, discovering code felt like getting superpowers: I could create anything out of nothing. That urge to build is the thread running through my career.",
 p2:"It took me from full stack to backend and data in startups, then to product architecture and platform work at scale, each step opening the next. Today I'm a Senior Staff AI Engineer on Safra's AI Platform, building agentic workflows, RAG and multi-agent systems.",
 exec:"Executive summary",
 st:["years building software","of users impacted by my solutions","companies, startups to banks and fintechs","backend, data, front, mobile and AI"],
 sn:["Millions","End to end"],
-k2:"02 · Journey",h2a:"The path,",h2b:"chapter by chapter.",hint:"Open a card for the detail. Filters split the work by kind.",
+k2:"03 · Journey",h2a:"The path,",h2b:"chapter by chapter.",hint:"Open a card for the detail. Filters split the work by kind.",
 f:["All","AI","Mobile","Leadership","Backend","Community"],now2:"CURRENT",
-k3:"03 · Skills",h3a:"Tools,",h3b:"by layer.",
+k3:"04 · Skills",h3a:"Tools,",h3b:"by layer.",
 groups:[["AI / LLM",["LLM","RAG","Agentic workflows","AI agents","Multi-agent systems","AI platform","AI-first DevEx"]],["Backend, data & cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architecture & platform",["System design","Distributed systems","Software architecture","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Observability (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend & mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Technical leadership","People development","Mentorship","Project management","Startups","FinTech"]]],
 k4:"05 · Community",h4a:"Community,",h4b:"writing and code.",
 p4:'I opened my <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">YouTube channel</a> in 2015, at 17, to record what I was studying. I still do communities, talks, articles and open source.',
@@ -439,22 +458,22 @@ k6:"08 · Contact",h6a:"Email or",h6b:"LinkedIn.",p6:"AI platform, architecture,
 foot:"São Paulo, Brazil · EU citizen",
 ch:[["0","The beginning","Full stack on the first job, from PHP and MySQL through to the screen. The next step was to start being responsible for a backend."],["I","Backend and startups","At Like, Easy Carros and NeoPag the backend became the product: Node, Go, Elixir, the team and the architecture. At Accenture that turned into system design for global clients. The question after that was the product in someone's hands."],["II","Product and mobile","The same architecture, now in the app. Flutter consulting at Sciensa, then a mobile area built from scratch at Remessa. Setting up the base and the team for other people is what scale at XP would ask for."],["III","Scale at XP","From one app to a platform for other teams: a design system across more than 10 brands, a path for almost 200 developers, onboarding 40% shorter. A short stretch in management, with productivity up 30%, sent the focus back to the whole system."],["IV","Platform and AI","At Kueski, scale and quality for more than 10 million users: Backstage, lint and analyze issues down 60%, cold start down 10%. The AI-first workflow from there is the work now, on Safra's AI Platform: agentic workflows, RAG and multi-agent systems."]],
 undated:"undated"},
-es:{kp:"04 · Proyectos",hpa:"Proyectos",hpb:"que creé y mantengo.",pp:"Apps y herramientas que hice de principio a fin: producto, código y publicación en las tiendas.",ap1:"Importa partituras en PDF y toca junto a las notas que caen, en la pantalla o con un teclado MIDI.",ap2:"Simula renta fija brasileña (CDB, LCI, LCA y Tesoro) con impuesto sobre la renta y compárala con el ahorro.",ap3:"Una versión divertida de Let Me Google That For You: envía el enlace y la pregunta se abre directo en Claude.",lsite:"Sitio",lopen:"Abrir",lcode:"Código",soon:"App Store próximamente",
-nav:["Sobre mí","Trayectoria","Skills","Proyectos","Comunidad","Formación","Currículum","Contacto"],
+es:{bnew:"Nuevo",blive:"Publicada",bweb:"Web",lget:"Disponible en",ldl:"Descárgala en",kp:"01 · Proyectos",hpa:"Proyectos",hpb:"que creé y mantengo.",pp:"Apps y herramientas que hice de principio a fin: producto, código y publicación en las tiendas.",ap1:"Importa partituras en PDF y toca junto a las notas que caen, en la pantalla o con un teclado MIDI.",ap2:"Simula renta fija brasileña (CDB, LCI, LCA y Tesoro) con impuesto sobre la renta y compárala con el ahorro.",ap3:"Una versión divertida de Let Me Google That For You: envía el enlace y la pregunta se abre directo en Claude.",lsite:"Sitio",lopen:"Abrir",lcode:"Código",soon:"Próximamente",
+nav:["Proyectos","Sobre mí","Trayectoria","Skills","Comunidad","Formación","Currículum","Contacto"],
 now:"Hoy: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Hola, soy",
 role:"Construyo producto técnico de punta a punta. Ahora eso es la plataforma de IA: flujos agénticos, RAG y sistemas multiagente.",
 avail:"Ciudadano de la UE · abierto a puestos en Europa (reubicación) o en remoto",
 typed:["<b>Senior Staff</b> AI Engineer en Safra","Product engineer, <b>de punta a punta</b>","<b>Flujos agénticos</b>, RAG, multiagente","Backend, datos, front, <b>arquitectura</b>","<b>+10 años</b> construyendo productos","Curioso desde los <b>11 años</b>"],
 cta:"Ver la trayectoria →",scroll:"desliza hacia abajo",
-k1:"01 · Sobre mí",h1a:"Full stack, después plataforma,",h1b:"ahora la capa de IA.",
+k1:"02 · Sobre mí",h1a:"Full stack, después plataforma,",h1b:"ahora la capa de IA.",
 p1:"A los 11 años, descubrir el código fue como recibir superpoderes: podía crear cualquier cosa de la nada. Esas ganas de construir son el hilo de mi trayectoria.",
 p2:"Me llevaron de full stack a backend y datos en startups, luego a la arquitectura de producto y a la plataforma a escala, cada etapa abriendo la siguiente. Hoy soy Senior Staff AI Engineer en la AI Platform de Safra, construyendo flujos agénticos, RAG y sistemas multiagente.",
 exec:"Resumen ejecutivo",
 st:["años construyendo software","de usuarios impactados por mis soluciones","empresas, de startups a bancos y fintechs","backend, datos, front, mobile y IA"],
 sn:["Millones","De punta a punta"],
-k2:"02 · Trayectoria",h2a:"La trayectoria,",h2b:"capítulo a capítulo.",hint:"Abre una tarjeta para el detalle. Los filtros separan el trabajo por tipo.",
+k2:"03 · Trayectoria",h2a:"La trayectoria,",h2b:"capítulo a capítulo.",hint:"Abre una tarjeta para el detalle. Los filtros separan el trabajo por tipo.",
 f:["Todo","IA","Mobile","Liderazgo","Backend","Comunidad"],now2:"ACTUAL",
-k3:"03 · Skills",h3a:"Herramientas,",h3b:"por capa.",
+k3:"04 · Skills",h3a:"Herramientas,",h3b:"por capa.",
 groups:[["IA / LLM",["LLM","RAG","Flujos agénticos","Agentes de IA","Sistemas multiagente","Plataforma de IA","AI-first DevEx"]],["Backend, datos y cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Arquitectura y plataforma",["Diseño de sistemas","Sistemas distribuidos","Arquitectura de software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Inyección de dependencias","Pruebas unitarias","CI/CD","Backstage","Observabilidad (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend y mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Liderazgo",["Liderazgo técnico","Desarrollo de personas","Mentoría","Gestión de proyectos","Startups","FinTech"]]],
 k4:"05 · Comunidad",h4a:"Comunidad,",h4b:"textos y código.",
 p4:'Abrí mi <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canal de YouTube</a> en 2015, a los 17, para registrar lo que estudiaba. Sigo con comunidades, charlas, artículos y open source.',
@@ -476,22 +495,22 @@ k6:"08 · Contacto",h6a:"Email o",h6b:"LinkedIn.",p6:"Plataforma de IA, arquitec
 foot:"São Paulo, Brasil · ciudadano de la UE",
 ch:[["0","El comienzo","Full stack en el primer empleo, de PHP y MySQL hasta la pantalla. El paso siguiente fue pasar a responder por un backend."],["I","Backend y startups","En Like, Easy Carros y NeoPag el backend se volvió el producto: Node, Go, Elixir, el equipo y la arquitectura. En Accenture eso pasó a diseño de sistemas para clientes globales. La pregunta de después fue el producto en la mano de quien lo usa."],["II","Producto y mobile","La misma arquitectura, ahora en la app. Consultoría Flutter en Sciensa y, en Remessa, el área mobile creada desde cero. Armar la base y el equipo para otras personas es lo que la escala en XP iba a pedir."],["III","Escala en XP","De una app a la plataforma de otros equipos: design system en más de 10 marcas, ruta para casi 200 devs, onboarding un 40% más corto. Un tramo breve de gestión, con productividad un 30% mayor, devolvió el foco al sistema entero."],["IV","Plataforma e IA","En Kueski, escala y calidad para más de 10 millones de usuarios: Backstage, lint y analyze un 60% menores, cold start un 10% menor. El flujo AI-first de ahí es el trabajo de ahora, en la AI Platform de Safra: flujos agénticos, RAG y sistemas multiagente."]],
 undated:"sin fecha"},
-it:{kp:"04 · Progetti",hpa:"Progetti",hpb:"che ho creato e curo.",pp:"App e strumenti realizzati dall'inizio alla fine: prodotto, codice e pubblicazione negli store.",ap1:"Importa spartiti da PDF e suona seguendo le note che cadono, sullo schermo o con una tastiera MIDI.",ap2:"Simula il reddito fisso brasiliano (CDB, LCI, LCA e titoli di Stato) con le tasse e confrontalo con il risparmio.",ap3:"Una versione scherzosa di Let Me Google That For You: invii il link e la domanda si apre direttamente in Claude.",lsite:"Sito",lopen:"Apri",lcode:"Codice",soon:"App Store in arrivo",
-nav:["Chi sono","Percorso","Skills","Progetti","Community","Formazione","Curriculum","Contatti"],
+it:{bnew:"Nuovo",blive:"Online",bweb:"Web",lget:"Disponibile su",ldl:"Scarica su",kp:"01 · Progetti",hpa:"Progetti",hpb:"che ho creato e curo.",pp:"App e strumenti realizzati dall'inizio alla fine: prodotto, codice e pubblicazione negli store.",ap1:"Importa spartiti da PDF e suona seguendo le note che cadono, sullo schermo o con una tastiera MIDI.",ap2:"Simula il reddito fisso brasiliano (CDB, LCI, LCA e titoli di Stato) con le tasse e confrontalo con il risparmio.",ap3:"Una versione scherzosa di Let Me Google That For You: invii il link e la domanda si apre direttamente in Claude.",lsite:"Sito",lopen:"Apri",lcode:"Codice",soon:"In arrivo",
+nav:["Progetti","Chi sono","Percorso","Skills","Community","Formazione","Curriculum","Contatti"],
 now:"Oggi: Senior Staff AI Engineer · AI Platform @ Safra",hi:"Ciao, sono",
 role:"Costruisco il prodotto tecnico per intero. Oggi il focus è la piattaforma di IA: flussi agentici, RAG e sistemi multiagente.",
 avail:"Cittadino UE · disponibile a ruoli in Europa (trasferimento) o da remoto",
 typed:["<b>Senior Staff</b> AI Engineer in Safra","Product engineer, <b>end to end</b>","<b>Flussi agentici</b>, RAG, multiagente","Backend, dati, front, <b>architettura</b>","<b>10+ anni</b> a costruire prodotti","Curioso dagli <b>11 anni</b>"],
 cta:"Vedi il percorso →",scroll:"scorri in basso",
-k1:"01 · Chi sono",h1a:"Full stack, poi piattaforma,",h1b:"ora il livello IA.",
+k1:"02 · Chi sono",h1a:"Full stack, poi piattaforma,",h1b:"ora il livello IA.",
 p1:"A 11 anni, scoprire il codice è stato come ricevere dei superpoteri: potevo creare qualsiasi cosa dal nulla. Questa voglia di costruire è il filo della mia carriera.",
 p2:"Mi ha portato dal full stack al backend e ai dati nelle startup, poi all'architettura di prodotto e alla piattaforma su scala, ogni tappa aprendo la successiva. Oggi sono Senior Staff AI Engineer nella AI Platform di Safra, dove costruisco flussi agentici, RAG e sistemi multiagente.",
 exec:"Sintesi",
 st:["anni a costruire software","di utenti raggiunti dalle mie soluzioni","aziende, startup, banche e fintech","backend, dati, front, mobile e IA"],
 sn:["Milioni","End-to-end"],
-k2:"02 · Percorso",h2a:"Il percorso,",h2b:"capitolo per capitolo.",hint:"Apri una card per il dettaglio. I filtri separano il lavoro per tipo.",
+k2:"03 · Percorso",h2a:"Il percorso,",h2b:"capitolo per capitolo.",hint:"Apri una card per il dettaglio. I filtri separano il lavoro per tipo.",
 f:["Tutto","IA","Mobile","Leadership","Backend","Community"],now2:"ATTUALE",
-k3:"03 · Skills",h3a:"Strumenti,",h3b:"per strato.",
+k3:"04 · Skills",h3a:"Strumenti,",h3b:"per strato.",
 groups:[["IA / LLM",["LLM","RAG","Flussi agentici","Agenti di IA","Sistemi multiagente","Piattaforma di IA","AI-first DevEx"]],["Backend, dati e cloud",["Go","Elixir","Phoenix","Node.js","JavaScript","Java","PHP","GraphQL","MySQL","Postgres","MongoDB","Redis","Cassandra","Kafka","MQTT","Vert.x","AWS","GCP","Docker"]],["Architettura e piattaforma",["System design","Sistemi distribuiti","Architettura del software","Clean Architecture","SOLID","DDD","MVVM","Design Patterns","TDD","Dependency injection","Unit testing","CI/CD","Backstage","Osservabilità (OpenTelemetry, Dynatrace)","SDUI"]],["Frontend e mobile",["Flutter","Dart","Android","iOS","Android SDK","Fastlane","Angular","HTML","CSS","Animation","SQLite","Hive","Firebase","Bloc","GetIt","Shorebird"]],["Leadership",["Leadership tecnica","Sviluppo delle persone","Mentoring","Gestione progetti","Startup","FinTech"]]],
 k4:"05 · Community",h4a:"Community,",h4b:"testi e codice.",
 p4:'Ho aperto il <a href="https://www.youtube.com/@zeucxb" target="_blank" rel="noopener">canale YouTube</a> nel 2015, a 17 anni, per registrare ciò che studiavo. Continuo con community, talk, articoli e open source.',
