@@ -24,7 +24,7 @@ for (const id of ids) {
   if (seen.has(id)) errors.push('duplicate id #' + id)
   seen.add(id)
 }
-for (const id of ['top', 'sobre', 'trajetoria', 'skills', 'comunidade', 'formacao', 'curriculo', 'contato']) {
+for (const id of ['top', 'projetos', 'youtube', 'comunidade', 'curriculo', 'contato']) {
   if (!seen.has(id)) errors.push('missing id #' + id)
 }
 
