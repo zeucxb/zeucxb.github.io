@@ -14,3 +14,4 @@
 - Os números ficam no [Firestore do projeto piano-cascade](https://console.firebase.google.com/project/piano-cascade/firestore/databases/-default-/data/~2Flinks~2Fpiano-cascade): o total de cada app em `links`, o de cada dia em `dias` e o de cada origem em `origens`.
 - Para saber de onde veio o clique, ponha a origem no link: `?utm_source=instagram&utm_campaign=natal` ou `?src=grupo-x`. Para testar sem contar: `?teste`.
 - Para um app novo: use `<script src="/link.js" data-app="nome" defer></script>` na página, `data-store` nos botões e o nome do app em `scripts/firebase/firestore.rules`. Publique as regras com `firebase deploy --only firestore:rules --project piano-cascade`, dentro de `scripts/firebase`.
+- O painel com gráficos fica em `/cliques`, com login do Google. Só lê quem está na coleção `acesso` do Firestore: um documento por e-mail, criado no console.
