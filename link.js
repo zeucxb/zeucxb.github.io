@@ -1,5 +1,8 @@
-// Counts clicks on the store link pages, with no cookies and no personal data: only
-// "+1" on a counter in Firestore (project piano-cascade, collection "links").
+// Counts clicks on the store link pages: only "+1" on counters in Firestore (project
+// piano-cascade, collection "links"). Nothing about the person is sent; the browser just
+// remembers that it was already counted, to tell people from clicks.
+//
+// The source comes from the link: ?utm_source=instagram&utm_campaign=natal, or ?src=grupo-x.
 //
 // To use it on another page: <script src="/link.js" data-app="calculadora" defer></script>
 // and data-store="app_store" or "google_play" on each store button. The app must be in
@@ -16,15 +19,42 @@
     return now.toISOString().slice(0, 10)
   }
 
+  function clean(tag) {
+    return (tag || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
+  }
+
+  var query = new URLSearchParams(location.search)
+  var source = clean(query.get('utm_source') || query.get('src'))
+  var campaign = clean(query.get('utm_campaign'))
+  var pages = ['', '/dias/' + day(), '/origens/' + (source || 'sem-origem')]
+  if (campaign) pages.push('/origens/' + (source || 'sem-origem') + '_' + campaign)
+
+  // True only the first time this browser is counted on that page of numbers.
+  function first(page) {
+    try {
+      var key = 'link:' + app + page
+      if (localStorage.getItem(key)) return false
+      localStorage.setItem(key, '1')
+      return true
+    } catch (e) {
+      return false
+    }
+  }
+
   function add(fields) {
     try {
-      var plus = fields.map(function (field) {
-        return { fieldPath: field, increment: { integerValue: '1' } }
-      })
-      var page = root + '/links/' + app
       var body = JSON.stringify({
-        writes: [page, page + '/dias/' + day()].map(function (doc) {
-          return { transform: { document: doc, fieldTransforms: plus } }
+        writes: pages.map(function (page) {
+          var person = fields[0] === 'total' && first(page) ? ['pessoas'] : []
+          return {
+            transform: {
+              document: root + '/links/' + app + page,
+              fieldTransforms: fields.concat(person).map(function (field) {
+                return { fieldPath: field, increment: { integerValue: '1' } }
+              })
+            }
+          }
         })
       })
       // A beacon is still delivered after the page leaves for the store.

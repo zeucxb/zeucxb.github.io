@@ -21,14 +21,15 @@ service cloud.firestore {
     }
 
     function oneClick() {
-      let fields = ['total', 'iphone', 'android', 'computador', 'botao_app_store', 'botao_google_play'];
+      let fields = ['total', 'pessoas', 'iphone', 'android', 'computador', 'botao_app_store', 'botao_google_play'];
       let devices = added('iphone') + added('android') + added('computador');
       let buttons = added('botao_app_store') + added('botao_google_play');
       return request.resource.data.keys().hasOnly(fields)
         && added('iphone') >= 0 && added('android') >= 0 && added('computador') >= 0
         && added('botao_app_store') >= 0 && added('botao_google_play') >= 0
         && devices + buttons == 1
-        && added('total') == devices;
+        && added('total') == devices
+        && added('pessoas') >= 0 && added('pessoas') <= devices;
     }
 
     // Days are in São Paulo time.
@@ -43,6 +44,11 @@ service cloud.firestore {
 
       match /dias/{day} {
         allow create, update: if known(app) && isToday(day) && oneClick();
+      }
+
+      // Where the click came from: "instagram", "instagram_campanha-x".
+      match /origens/{source} {
+        allow create, update: if known(app) && source.matches('^[a-z0-9][a-z0-9_-]{0,80}$') && oneClick();
       }
     }
   }
