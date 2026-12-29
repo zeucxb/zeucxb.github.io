@@ -69,6 +69,14 @@ p{margin:0 0 28px}
 .store small{display:block;font-size:.72rem;opacity:.85}
 .store span{font-size:1.15rem;font-weight:600}
 .store:focus-visible,.store:hover{outline:3px solid #fff;outline-offset:2px}
+/* iPhone in dark mode writes the App Store banner in white over the page background. So the
+   background goes dark, and the page color moves to main, which starts below the banner. */
+@media (prefers-color-scheme:dark){
+html,body{background:#0b0b0b}
+body{display:block}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;max-width:none;background:#d8ff4f}
+main p{max-width:472px}
+}
 </style>
 </head>
 <body>
