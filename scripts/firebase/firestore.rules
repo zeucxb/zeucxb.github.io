@@ -1,7 +1,8 @@
 rules_version = '2';
 
-// Click counters of the store link pages (see /link.js). Anyone can add one click;
-// nobody can read, reset or delete them outside the Firebase console.
+// Click counters of the store link pages (see /link.js). Anyone can add one click.
+// Only the accounts listed in "acesso" can read them, in /cliques. Nobody can reset or
+// delete them, or see that list, outside the Firebase console.
 service cloud.firestore {
   match /databases/{database}/documents {
     function known(app) {
@@ -37,6 +38,18 @@ service cloud.firestore {
       return day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.time > timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10])) + duration.value(2, 'h')
         && request.time < timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10])) + duration.value(28, 'h');
+    }
+
+    // The document name is the e-mail, kept out of this public file.
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && exists(/databases/$(database)/documents/acesso/$(request.auth.token.email));
+    }
+
+    match /links/{path=**} {
+      allow read: if allowed();
     }
 
     match /links/{app} {
