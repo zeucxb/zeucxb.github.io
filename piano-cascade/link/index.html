@@ -28,8 +28,23 @@
   var ua = navigator.userAgent || ''
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   var isAndroid = /Android/i.test(ua)
-  if (isIOS) location.replace(ios)
-  else if (isAndroid) location.replace(android)
+  var store = isIOS ? ios : isAndroid ? android : null
+  // Coming back from the store must show this page, not send people away again.
+  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
+  var arrived = !entry || entry.type === 'navigate' || entry.type === 'prerender'
+  var sent = false
+  function open() {
+    if (sent) return
+    sent = true
+    location.href = store
+  }
+  // Leave only after the page is on screen: otherwise it stays blank behind the store.
+  if (store && arrived) {
+    window.addEventListener('load', function () {
+      requestAnimationFrame(function () { setTimeout(open, 50) })
+    })
+    setTimeout(open, 1500)
+  }
   document.addEventListener('DOMContentLoaded', function () {
     if (!/^pt/i.test(navigator.language || '')) {
       document.documentElement.lang = 'en'
