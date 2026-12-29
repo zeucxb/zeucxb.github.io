@@ -28,7 +28,9 @@
   var ua = navigator.userAgent || ''
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   var isAndroid = /Android/i.test(ua)
-  var store = isIOS ? ios : isAndroid ? android : null
+  // ?loja=ios or ?loja=android goes to that store from any device: the visitor already chose.
+  var chosen = (/[?&]loja=(ios|android)\b/.exec(location.search) || [])[1]
+  var store = chosen ? { ios: ios, android: android }[chosen] : isIOS ? ios : isAndroid ? android : null
   // Coming back from the store must show this page, not send people away again.
   var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
   var arrived = !entry || entry.type === 'navigate' || entry.type === 'prerender'
