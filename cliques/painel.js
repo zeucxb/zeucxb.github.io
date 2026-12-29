@@ -2,7 +2,7 @@
 // names come from links anyone can write.
 const devices = [['iphone', 'iPhone'], ['android', 'Android'], ['computador', 'Computador']]
 const buttons = [['botao_app_store', 'App Store'], ['botao_google_play', 'Google Play']]
-const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora', teste: 'Testes' }
+const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora Renda Fixa', teste: 'Testes' }
 // Meta fills these by itself in ads.
 const sourceNames = { 'sem-origem': 'Sem origem no link', fb: 'Facebook (fb)', ig: 'Instagram (ig)' }
 const number = new Intl.NumberFormat('pt-BR')
@@ -160,7 +160,7 @@ export function draw(panel, data, { choose, leave }) {
     dayTable.replaceChildren(table(['Dia', 'Aberturas', 'Pessoas'],
       points.filter((p) => p.total).reverse().map((p) => [shortDay(p.day), p.total, p.people])))
   }
-  const picker = el('select', { 'aria-label': 'App', on: { change: (event) => choose(event.target.value) } },
+  const picker = el('select', { 'aria-label': 'Projeto', on: { change: (event) => choose(event.target.value) } },
     ...data.apps.map((app) => el('option', { value: app, selected: app === data.app }, appNames[app] || app)))
 
   panel.replaceChildren(

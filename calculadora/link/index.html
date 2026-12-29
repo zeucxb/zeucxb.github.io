@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Renda Fixa</title>
+<meta name="description" content="Simule CDB, LCI, LCA e Tesouro, já com IR, e compare com a poupança. Baixe na App Store ou no Google Play.">
+<link rel="canonical" href="https://cxb.app/calculadora/link/">
+<link rel="icon" href="/calculadora/link/icon.png">
+<link rel="apple-touch-icon" href="/calculadora/link/icon.png">
+<meta property="og:title" content="Calculadora Renda Fixa">
+<meta property="og:description" content="Simule CDB, LCI, LCA e Tesouro, já com IR, e compare com a poupança. Baixe na App Store ou no Google Play.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cxb.app/calculadora/link/">
+<meta property="og:image" content="https://cxb.app/calculadora/link/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Calculadora Renda Fixa">
+<meta property="og:site_name" content="Calculadora Renda Fixa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Calculadora Renda Fixa">
+<meta name="twitter:image" content="https://cxb.app/calculadora/link/og.png">
+<meta name="apple-itunes-app" content="app-id=6759179976">
+<script>
+(function () {
+  var ios = 'https://apps.apple.com/app/calculadora-renda-fixa-cdb/id6759179976'
+  var android = 'https://play.google.com/store/apps/details?id=com.crazyalienfarm.calculadora_investidor'
+  var ua = navigator.userAgent || ''
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  var isAndroid = /Android/i.test(ua)
+  var store = isIOS ? ios : isAndroid ? android : null
+  // Coming back from the store must show this page, not send people away again.
+  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
+  var arrived = !entry || entry.type === 'navigate' || entry.type === 'prerender'
+  var sent = false
+  function open() {
+    if (sent) return
+    sent = true
+    location.href = store
+  }
+  // Leave only after the page is on screen: otherwise it stays blank behind the store.
+  if (store && arrived) {
+    window.addEventListener('load', function () {
+      requestAnimationFrame(function () { setTimeout(open, 50) })
+    })
+    setTimeout(open, 1500)
+  }
+})()
+</script>
+<script src="/link.js" data-app="calculadora" defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#dfeef5;color:#29304a;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{padding:40px 24px;max-width:520px}
+img{width:120px;height:120px;border-radius:26px;border:3px solid #29304a}
+h1{font-size:2.4rem;line-height:1.1;margin:20px 0 8px}
+p{margin:0 0 28px}
+.links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.store{display:inline-flex;align-items:center;gap:10px;min-width:200px;padding:10px 18px;border-radius:12px;background:#29304a;color:#fff;text-decoration:none;text-align:left;line-height:1.15}
+.store svg{width:26px;height:26px;fill:#fff;flex:none}
+.store small{display:block;font-size:.72rem;opacity:.85}
+.store span{font-size:1.15rem;font-weight:600}
+.store:focus-visible,.store:hover{outline:3px solid #257de0;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<img src="/calculadora/link/icon.png" alt="" width="120" height="120">
+<h1>Calculadora Renda Fixa</h1>
+<p>Simule CDB, LCI, LCA e Tesouro, já com IR, e compare com a poupança.</p>
+<div class="links">
+<a class="store" data-store="app_store" href="https://apps.apple.com/app/calculadora-renda-fixa-cdb/id6759179976"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.2 5.5c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>Baixe na</small>App Store</span></a>
+<a class="store" data-store="google_play" href="https://play.google.com/store/apps/details?id=com.crazyalienfarm.calculadora_investidor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.6-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg><span><small>Disponível no</small>Google Play</span></a>
+</div>
+</main>
+</body>
+</html>
