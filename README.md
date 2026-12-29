@@ -10,7 +10,7 @@
 
 ## Cliques nos links dos apps
 
-- As páginas de link (como `/piano-cascade/link`) usam `/link.js`, que soma os cliques no Firestore, sem dados pessoais. O navegador só guarda que já foi contado, para separar pessoas (`pessoas`) de aberturas (`total`).
+- As páginas de link (`/piano-cascade/link` e `/calculadora/link`) usam `/link.js`, que soma os cliques no Firestore, sem dados pessoais. O navegador só guarda que já foi contado, para separar pessoas (`pessoas`) de aberturas (`total`).
 - Os números ficam no [Firestore do projeto piano-cascade](https://console.firebase.google.com/project/piano-cascade/firestore/databases/-default-/data/~2Flinks~2Fpiano-cascade): o total de cada app em `links`, o de cada dia em `dias` e o de cada origem em `origens`.
 - Para saber de onde veio o clique, ponha a origem no link: `?utm_source=instagram&utm_campaign=natal` ou `?src=grupo-x`. Para testar sem contar: `?teste`.
 - Para um app novo: use `<script src="/link.js" data-app="nome" defer></script>` na página, `data-store` nos botões e o nome do app em `scripts/firebase/firestore.rules`. Publique as regras com `firebase deploy --only firestore:rules --project piano-cascade`, dentro de `scripts/firebase`.

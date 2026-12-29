@@ -36,11 +36,10 @@ async function list(path) {
 
 async function load(app) {
   const apps = await list('links')
-  const names = Object.keys(apps).filter((name) => name !== 'teste').concat('teste' in apps ? 'teste' : [])
+  // Always here, even before their first click.
+  const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
   const chosen = names.includes(app) ? app : names[0]
-  const [days, sources] = chosen
-    ? await Promise.all([list('links/' + chosen + '/dias'), list('links/' + chosen + '/origens')])
-    : [{}, {}]
+  const [days, sources] = await Promise.all([list('links/' + chosen + '/dias'), list('links/' + chosen + '/origens')])
   return { apps: names, app: chosen, total: apps[chosen] || {}, days, sources }
 }
 
