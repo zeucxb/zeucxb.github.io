@@ -115,6 +115,14 @@ export function steps(events) {
 
 export const stoppedAt = (events) => (events.findLast(([, code]) => !automatic.includes(code)) || events.at(-1))[1]
 
+/**
+ * [name, details] of a step. Firebase records a screen by itself when the app opens, without its name,
+ * and marks it with "entrances". The ones without a name in the middle of the use do not have the mark.
+ */
+export function named({ code, details: { entrances, ...details } }) {
+  return [code === 'screen_view' && entrances && !details.tela ? 'Abertura' : eventName(code), details]
+}
+
 function line(events) {
   const days = new Map()
   for (const step of steps(events)) {
@@ -122,10 +130,11 @@ function line(events) {
     days.set(day, [...(days.get(day) || []), step])
   }
   return [...days].map(([day, list]) => el('section', {}, el('h3', {}, day), el('ol', { class: 'linha' }, ...list.map((step) => {
-    const details = Object.entries(step.details).map(([name, value]) => `${name}: ${value}`).join(' · ')
+    const [name, found] = named(step)
+    const details = Object.entries(found).map(([detail, value]) => `${detail}: ${value}`).join(' · ')
     return el('li', { class: step.code === 'session_start' ? 'abriu' : crashes.includes(step.code) ? 'falhou' : sales.includes(step.code) ? 'comprou' : false },
       el('time', {}, hourOf.format(step.at)),
-      el('div', {}, eventName(step.code), step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
+      el('div', {}, name, step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
   }))))
 }
 
