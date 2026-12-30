@@ -1,10 +1,12 @@
-// Signs in with Google and reads the click counters. Who can read them is decided by
+// Signs in with Google and reads the numbers of the apps and of their links. Who can read them is decided by
 // scripts/firebase/firestore.rules, not here: the key below only identifies the project.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import { draw } from '/cliques/painel.js'
+import { el } from '/metricas/comum.js'
+import { drawLinks } from '/metricas/links.js'
+import { drawUsage } from '/metricas/uso.js'
 
 const auth = getAuth(initializeApp({
   apiKey: 'AIzaSyAZ2bS31hidjTZSGMC9JF6tLqnzhxLBRr8',
@@ -16,15 +18,21 @@ const base = 'https://firestore.googleapis.com/v1/projects/piano-cascade/databas
 const notice = document.getElementById('aviso')
 const enter = document.getElementById('entrar')
 const panel = document.getElementById('painel')
+const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora Renda Fixa', teste: 'Testes' }
+const chosen = { view: 'uso', app: 'piano-cascade', range: 7 }
+
+async function read(path) {
+  const headers = { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }
+  const answer = await fetch(base + path, { headers })
+  if (!answer.ok) throw Object.assign(new Error('HTTP ' + answer.status), { status: answer.status })
+  return answer.json()
+}
 
 async function list(path) {
-  const headers = { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }
   const found = {}
   let page = ''
   do {
-    const answer = await fetch(base + path + '?pageSize=300&pageToken=' + encodeURIComponent(page), { headers })
-    if (!answer.ok) throw Object.assign(new Error('HTTP ' + answer.status), { status: answer.status })
-    const { documents = [], nextPageToken = '' } = await answer.json()
+    const { documents = [], nextPageToken = '' } = await read(path + '?pageSize=300&pageToken=' + encodeURIComponent(page))
     for (const { name, fields = {} } of documents) {
       found[name.split('/').pop()] = Object.fromEntries(
         Object.entries(fields).map(([key, value]) => [key, Number(value.integerValue ?? value.doubleValue ?? 0)]))
@@ -34,13 +42,39 @@ async function list(path) {
   return found
 }
 
+async function usage(app) {
+  try {
+    const { fields } = await read('metricas/' + app)
+    return { data: JSON.parse(fields.dados.stringValue), updated: Date.parse(fields.atualizado.timestampValue) }
+  } catch (error) {
+    if (error.status === 404) return null
+    throw error
+  }
+}
+
 async function load(app) {
-  const apps = await list('links')
+  const [apps, saved, days, sources] = await Promise.all(
+    [list('links'), usage(app), list('links/' + app + '/dias'), list('links/' + app + '/origens')])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  const chosen = names.includes(app) ? app : names[0]
-  const [days, sources] = await Promise.all([list('links/' + chosen + '/dias'), list('links/' + chosen + '/origens')])
-  return { apps: names, app: chosen, total: apps[chosen] || {}, days, sources }
+  return { apps: names, app, usage: saved, links: { total: apps[app] || {}, days, sources } }
+}
+
+function draw(data) {
+  const pick = (options, field) => options.map(([value, name]) => el('button', {
+    'aria-pressed': String(chosen[field] === value),
+    on: { click: () => { chosen[field] = value; draw(data) } }
+  }, name))
+  panel.replaceChildren(
+    el('header', { class: 'topo' }, el('h1', {}, 'Métricas'),
+      el('select', { 'aria-label': 'App', on: { change: (event) => show(event.target.value) } },
+        ...data.apps.map((app) => el('option', { value: app, selected: app === data.app }, appNames[app] || app))),
+      el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
+    el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
+    el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['links', 'Cliques nos links']], 'view')),
+      el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
+    ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range) : drawLinks(data.links, chosen.range)))
 }
 
 function ask(message) {
@@ -51,12 +85,13 @@ function ask(message) {
   enter.disabled = false
 }
 
-async function show(app) {
+async function show(app = chosen.app) {
   try {
     const data = await load(app)
+    chosen.app = app
     document.getElementById('entrada').hidden = true
     panel.hidden = false
-    draw(panel, data, { choose: show, leave: () => signOut(auth) })
+    draw(data)
   } catch (error) {
     if (error.status === 403) {
       await signOut(auth)

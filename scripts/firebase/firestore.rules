@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Click counters of the store link pages (see /link.js). Anyone can add one click.
-// Only the accounts listed in "acesso" can read them, in /cliques. Nobody can reset or
+// Only the accounts listed in "acesso" can read them, in /metricas. Nobody can reset or
 // delete them, or see that list, outside the Firebase console.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -49,6 +49,11 @@ service cloud.firestore {
     }
 
     match /links/{path=**} {
+      allow read: if allowed();
+    }
+
+    // Analytics summary, written every hour by a service account, which skips these rules.
+    match /metricas/{app} {
       allow read: if allowed();
     }
 
