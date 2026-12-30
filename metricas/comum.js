@@ -128,5 +128,8 @@ export const card = (title, note, ...content) => el('section', { class: 'cartao'
   el('h2', {}, title), note ? el('p', { class: 'nota' }, note) : '', ...content)
 
 
+/** What a module shows in an app that does not have it yet. Every module is there for every app. */
+export const unused = (title) => [card(title, '', el('p', { class: 'nota' }, 'Este app ainda não usa este módulo.'))]
+
 export const tile = (name, value, note) => el('div', { class: 'numero' },
   el('span', {}, name), el('b', {}, typeof value === 'number' ? number.format(value) : value), note ? el('small', {}, note) : '')

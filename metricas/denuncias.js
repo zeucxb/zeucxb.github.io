@@ -7,11 +7,9 @@ const count = ({ total, ultima }) => `${number.format(total)} ${total === 1 ? 'd
 const note = (text) => el('p', { class: 'nota', role: 'status' }, text)
 
 /**
- * call(data) asks the server, which decides who may use this. Without it, the app has no
- * nicknames. The list is read when the tab opens, so it does not slow down the others.
+ * call(data) asks the server, which decides who may use this. The list is read when the tab opens, so it does not slow down the others.
  */
 export function drawReports(call) {
-  if (!call) return [card('Denúncias', '', note('Nenhuma denúncia.'))]
   const box = el('div', {}, note('Carregando…'))
 
   async function load(message = '') {
