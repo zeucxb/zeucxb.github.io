@@ -5,6 +5,7 @@ import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
 import { el } from '/metricas/comum.js'
+import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
 import { drawUsage } from '/metricas/uso.js'
@@ -69,11 +70,11 @@ async function feedback(app) {
 }
 
 async function load(app) {
-  const [apps, saved, days, sources, messages] = await Promise.all(
-    [list('links'), usage(app), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
+  const [apps, saved, paths, days, sources, messages] = await Promise.all(
+    [list('links'), usage(app), usage(app + '-jornadas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, messages, links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, paths, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
 function draw(data) {
@@ -88,9 +89,10 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
     ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
+      : chosen.view === 'jornadas' ? drawJourneys(data.paths, chosen.range)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
 }
 
