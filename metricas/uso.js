@@ -52,6 +52,13 @@ const reviews = {
   'piano-cascade': ['review_check', 'review_requested', 'review_unavailable', 'ad_skipped'],
   calculadora: ['review_prompt_requested', 'review_prompt_result', 'ad_skipped_for_review']
 }
+// What the copy leaves out, from the surest sign to the least sure.
+const testRules = {
+  apple: 'TestFlight e revisão da Apple: iPhone com versão que ainda não estava à venda',
+  compra: 'Compra de teste da App Store',
+  emulador: 'Emuladores: celulares simulados no computador',
+  google: 'Teste automático do Google Play: modelo OnePlus8Pro'
+}
 const blue = 'var(--series-1)', orange = 'var(--series-2)'
 const chosenEvent = {}
 
@@ -95,6 +102,15 @@ function eventsCard(app, data, period, points) {
       el('span', {}, eventName(code), eventName(code) === code ? '' : el('small', {}, code)), times, people]))))
 }
 
+function testsCard(tests, range) {
+  if (!tests) return ''
+  return card('Testes fora dos números', `O que cada regra tirou nos últimos ${range} dias. O Google Analytics continua com tudo.`,
+    el('div', { class: 'eventos' }, table(['Regra', 'Usuários', 'Eventos'],
+      tests.map(([rule, people, events]) => [Object.hasOwn(testRules, rule) ? testRules[rule] : rule, people, events]))),
+    el('p', { class: 'nota' }, 'Ainda contam: o seu próprio celular com a versão da loja e as compras com conta de teste do Google Play, '
+      + 'que o Analytics não separa.'))
+}
+
 export function drawUsage(app, saved, range) {
   if (!saved) return [card('Uso do app', '', el('p', { class: 'nota' }, 'Os números do Analytics ainda não chegaram.'))]
   const { data, updated } = saved
@@ -132,8 +148,8 @@ export function drawUsage(app, saved, range) {
       card('Versão do app', 'Usuários. Quem atualizou no período conta nas duas versões.',
         bars(period.versoes.slice(0, 8).map(([platform, version, people]) => [`${known(version, 'Não identificada')} · ${platform}`, people]))),
       card('País', 'Usuários', bars(countries(period.paises)))),
+    testsCard(period.testes, range),
     el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
-      + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem. '
-      + 'Os números incluem testes seus e das lojas.')
+      + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem.')
   ]
 }
