@@ -1,10 +1,8 @@
 // The clicks on the store links. The source names come from links anyone can write.
-import { bars, card, daily, el, table, tile } from '/metricas/comum.js'
+import { bars, card, daily, el, sourceNames, table, tile } from '/metricas/comum.js'
 
 const devices = [['iphone', 'iPhone'], ['android', 'Android'], ['computador', 'Computador']]
 const buttons = [['botao_app_store', 'App Store'], ['botao_google_play', 'Google Play']]
-// Meta fills these by itself in ads.
-const sourceNames = { 'sem-origem': 'Sem origem no link', fb: 'Facebook (fb)', ig: 'Instagram (ig)' }
 
 const count = (values, field) => values?.[field] || 0
 
@@ -49,7 +47,8 @@ export function drawLinks({ total, days, sources }, range) {
       card('Botões das lojas', 'Toques na página. iPhone e Android vão direto para a loja, sem tocar no botão.',
         bars(buttons.map(([field, name]) => [name, count(total, field)])))),
     ...sourceCards(sources),
-    el('p', { class: 'nota' }, 'Uma pessoa é um navegador: quem abre pelo Instagram e depois pelo Safari conta duas vezes. Origens contam desde 29/12/2026, às 17:07.'),
+    el('p', { class: 'nota' }, 'Uma pessoa é um navegador: quem abre pelo Instagram e depois pelo Safari conta duas vezes. Origens contam desde 29/12/2026, às 17:07. '
+      + 'Sem origem no link, vale o app ou site que abriu a página, quando ele se identifica (desde 30/12/2026).'),
     el('p', { class: 'nota' }, `Robôs fora destes números: ${count(total, 'robos')}, contados desde 30/12/2026. São os que se identificam no navegador, `
       + 'como buscadores e prévias de link. Antes disso eles já não entravam, mas ninguém contava quantos eram.')
   ]

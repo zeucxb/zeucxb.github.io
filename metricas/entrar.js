@@ -92,7 +92,7 @@ function draw(data) {
       el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
     ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
-      : chosen.view === 'jornadas' ? drawJourneys(data.paths, chosen.range)
+      : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
 }
 

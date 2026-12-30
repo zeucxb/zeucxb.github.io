@@ -1,6 +1,7 @@
 // What each anonymous user did, in order. Copied from the daily Analytics export by the
 // private repository of Piano Cascade. Names and details come from outside: only as text.
-import { bars, card, el, number, tile } from '/metricas/comum.js'
+import { bars, card, el, number, sourceNames, table, tile } from '/metricas/comum.js'
+import { lastDays } from '/metricas/links.js'
 import { eventName } from '/metricas/uso.js'
 
 const zone = { timeZone: 'America/Sao_Paulo' }
@@ -11,9 +12,16 @@ const systems = { IOS: 'iPhone ou iPad', ANDROID: 'Android' }
 const offers = ['full_version_offer_shown', 'remove_ads_offer_shown']
 const starts = ['full_version_purchase_started', 'remove_ads_purchase_started']
 const sales = ['purchase', 'in_app_purchase']
+const crashes = ['crash_fatal', 'crash_anr', 'app_exception']
+// What it means to have used each app, until the purchase.
+const uses = {
+  'piano-cascade': [['Tocaram uma música', ['song_started', 'sheet_mode_opened', 'game_finished']],
+    ['Chegaram ao fim de uma', ['game_finished', 'sheet_mode_finished']]],
+  calculadora: [['Fizeram uma simulação', ['simulate', 'simulate_investment']]]
+}
 // These happen by themselves, so they do not tell where someone stopped.
 const automatic = ['session_start', 'screen_view', 'app_remove', 'app_update', 'os_update', 'app_clear_data', 'first_open', 'firebase_campaign',
-  'ad_query', 'ad_impression', 'ad_load_failed', 'ad_reward', 'notification_receive', 'notification_dismiss']
+  'crash_non_fatal', 'screen_slow', 'ad_query', 'ad_impression', 'ad_load_failed', 'ad_reward', 'notification_receive', 'notification_dismiss']
 const page = 30
 const chosen = { filter: 'todos', shown: page }
 
@@ -24,6 +32,8 @@ const filters = {
   desistiu: ['Começaram a compra e não terminaram', (user) => did(user, starts) && !did(user, sales)],
   comprou: ['Compraram', (user) => did(user, sales)],
   novos: ['Abriram pela primeira vez', (user) => did(user, ['first_open'])],
+  falhou: ['Tiveram falha', (user) => did(user, crashes)],
+  lenta: ['Tiveram tela lenta', (user) => did(user, ['screen_slow'])],
   removeu: ['Desinstalaram (Android)', (user) => did(user, ['app_remove'])]
 }
 
@@ -38,6 +48,57 @@ function country(name) {
   }
   const code = countryCodes.get(name)
   return code ? new Intl.DisplayNames('pt-BR', { type: 'region' }).of(code) : name
+}
+
+/** Where the installation came from. Only Google Play tells it person by person. */
+export function channel({ origem: [source, medium, campaign] = [], plataforma }) {
+  if (!source || source === '(direct)' || source === '(not set)') {
+    return plataforma === 'IOS' ? 'App Store, que não informa a origem' : 'Sem origem informada'
+  }
+  if (source === 'google-play') return 'Google Play, pela própria loja'
+  const name = Object.hasOwn(sourceNames, source) ? sourceNames[source] : source
+  return name + (campaign && !campaign.startsWith('(') ? ' · ' + campaign : '') + (medium === 'cpc' ? ' (anúncio)' : '')
+}
+
+/** Of who arrived in the period, how many did each thing, in any order. */
+function funnel(app, users, days, range) {
+  const fresh = users.filter((user) => did(user, ['first_open']))
+  const steps = [...(uses[app] || []), ['Viram a oferta', offers], ['Começaram a compra', starts], ['Compraram', sales]]
+  const percent = (count) => fresh.length ? ` (${Math.round(count / fresh.length * 100)}%)` : ''
+  const clicks = lastDays(days, range).reduce((all, { values }) => all + values[1], 0)
+  return card('Funil de quem chegou no período', 'Quantos usuários novos fizeram cada coisa, em qualquer ordem. '
+    + 'As pessoas no link não são as mesmas: muitos não instalam, e outros chegam direto pela loja.',
+  bars([['Pessoas no link da loja', clicks], ['Abriram o app pela primeira vez', fresh.length], ...steps.map(([name, codes]) => {
+    const count = fresh.filter((user) => did(user, codes)).length
+    return [name + percent(count), count]
+  })]))
+}
+
+function channels(app, users) {
+  const found = new Map()
+  for (const user of users) found.set(channel(user), [...(found.get(channel(user)) || []), user])
+  const steps = [...(uses[app] || []).slice(0, 1), ['Viram a oferta', offers], ['Compraram', sales]]
+  return card('De onde vieram', 'O canal da instalação. No iPhone, a Apple só mostra totais, no App Store Connect.',
+    el('div', { class: 'eventos' }, table(['Canal', 'Usuários', ...steps.map(([name]) => name)], [...found].sort((a, b) => b[1].length - a[1].length)
+      .map(([name, list]) => [name, list.length, ...steps.map(([, codes]) => list.filter((user) => did(user, codes)).length)]))))
+}
+
+/** Every failure, also those that cannot be tied to one user. */
+function failures(rows, known) {
+  const found = new Map()
+  for (const [, code, title, where, platform, version, id] of rows) {
+    const key = JSON.stringify([code, title, where])
+    const row = found.get(key) || { code, title, where, times: 0, users: new Set(), versions: new Set() }
+    row.times++
+    if (id && known.has(id)) row.users.add(id)
+    row.versions.add([systems[platform] || platform, version].filter(Boolean).join(' '))
+    found.set(key, row)
+  }
+  return card('Falhas', 'Do Crashlytics. "Com jornada" são os usuários que dá para achar na lista abaixo.', rows.length
+    ? el('div', { class: 'eventos' }, table(['Falha', 'Vezes', 'Com jornada', 'Versões'], [...found.values()].sort((a, b) => b.times - a.times).slice(0, 15)
+      .map((row) => [el('span', {}, row.title || 'Sem título', el('small', {}, [eventName(row.code), row.where].filter(Boolean).join(' · '))),
+        row.times, row.users.size, [...row.versions].join(', ')])))
+    : el('p', { class: 'nota' }, 'Nenhuma no período.'))
 }
 
 /** The same event many times in a row becomes one line. */
@@ -62,7 +123,7 @@ function line(events) {
   }
   return [...days].map(([day, list]) => el('section', {}, el('h3', {}, day), el('ol', { class: 'linha' }, ...list.map((step) => {
     const details = Object.entries(step.details).map(([name, value]) => `${name}: ${value}`).join(' · ')
-    return el('li', { class: step.code === 'session_start' ? 'abriu' : sales.includes(step.code) ? 'comprou' : false },
+    return el('li', { class: step.code === 'session_start' ? 'abriu' : crashes.includes(step.code) ? 'falhou' : sales.includes(step.code) ? 'comprou' : false },
       el('time', {}, hourOf.format(step.at)),
       el('div', {}, eventName(step.code), step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
   }))))
@@ -73,6 +134,7 @@ function journey(user) {
   const box = el('details', { class: 'jornada' }, el('summary', {},
     el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
     el('span', {}, [country(user.pais), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
+    el('span', {}, 'Veio de: ' + channel(user)),
     el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)))
   // Drawn only when opened: there can be thousands of lines.
   box.addEventListener('toggle', () => {
@@ -81,7 +143,7 @@ function journey(user) {
   return box
 }
 
-export function drawJourneys(saved, range, now = Date.now()) {
+export function drawJourneys(app, saved, range, days, now = Date.now()) {
   if (!saved) {
     return [card('Jornadas', '', el('p', { class: 'nota' }, 'As jornadas deste app ainda não chegaram. '
       + 'O Google Analytics manda os eventos uma vez por dia, a partir do dia em que a exportação foi ligada.'))]
@@ -114,8 +176,11 @@ export function drawJourneys(saved, range, now = Date.now()) {
     el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
       tile('Usuários', users.length), tile('Viram a oferta', count((user) => did(user, offers))),
       tile('Começaram a compra', count((user) => did(user, starts))), tile('Compraram', count((user) => did(user, sales)))),
+    funnel(app, users, days, range),
+    channels(app, users),
     card('Onde pararam', 'A última coisa que cada usuário fez no período',
       bars([...stops].sort((a, b) => b[1] - a[1]).slice(0, 10))),
+    failures((data.falhas || []).filter(([at]) => now - at < range * 864e5), new Set(users.map((user) => user.id))),
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
       + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. '
