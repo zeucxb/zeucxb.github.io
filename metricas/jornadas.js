@@ -117,18 +117,22 @@ export const stoppedAt = (events) => (events.findLast(([, code]) => !automatic.i
 
 /**
  * [name, details] of a step. Firebase records a screen by itself when the app opens, without its name,
- * and marks it with "entrances". The ones without a name in the middle of the use do not have the mark.
+ * and marks it with "entrances".
  */
 export function named({ code, details: { entrances, ...details } }) {
   return [code === 'screen_view' && entrances && !details.tela ? 'Abertura' : eventName(code), details]
 }
 
+/** Without a name and out of the opening, a screen tells nothing: it stays out of the timeline. */
+export const tells = ([, code, details = {}]) => code !== 'screen_view' || Boolean(details.tela || details.entrances)
+
 function line(events) {
   const days = new Map()
-  for (const step of steps(events)) {
+  for (const step of steps(events.filter(tells))) {
     const day = dayOf.format(step.at)
     days.set(day, [...(days.get(day) || []), step])
   }
+  if (!days.size) return [el('p', { class: 'nota' }, 'Só telas sem nome no período.')]
   return [...days].map(([day, list]) => el('section', {}, el('h3', {}, day), el('ol', { class: 'linha' }, ...list.map((step) => {
     const [name, found] = named(step)
     const details = Object.entries(found).map(([detail, value]) => `${detail}: ${value}`).join(' · ')
