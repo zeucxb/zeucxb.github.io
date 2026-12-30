@@ -7,7 +7,7 @@ const average = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 /** messages: [{ score, text, version, system, language, at }], newest first. */
 export function drawFeedback(messages, range, now = Date.now()) {
-  if (!messages.length) return [card('Opiniões', '', el('p', { class: 'nota' }, 'Nenhuma opinião ainda. O app pergunta no fim de uma música, no lugar de um anúncio.'))]
+  if (!messages.length) return [card('Opiniões', '', el('p', { class: 'nota' }, 'Nenhuma opinião ainda.'))]
   const recent = messages.filter((message) => now - message.at < range * 864e5)
   const period = `nos últimos ${range} dias`
   const scores = recent.map((message) => message.score)

@@ -5,6 +5,7 @@ import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
 import { el } from '/metricas/comum.js'
+import { drawReports } from '/metricas/denuncias.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
@@ -28,6 +29,19 @@ async function read(path) {
   const answer = await fetch(base + path, { headers })
   if (!answer.ok) throw Object.assign(new Error('HTTP ' + answer.status), { status: answer.status })
   return answer.json()
+}
+
+/** Reports of nicknames. Who may see and rename is decided there, in functions/conta/painel.js of the Piano. */
+const reviews = {
+  'piano-cascade': async (data) => {
+    const answer = await fetch('https://southamerica-east1-piano-cascade.cloudfunctions.net/revisarDenuncias', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data })
+    })
+    if (!answer.ok) throw new Error('HTTP ' + answer.status)
+    return (await answer.json()).result
+  }
 }
 
 async function documentsOf(path) {
@@ -89,11 +103,12 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões'], ['denuncias', 'Denúncias']], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
     ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
-      : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
+      : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
+      : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range)))
 }
 
 function ask(message) {
