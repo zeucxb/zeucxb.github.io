@@ -64,8 +64,14 @@
   }
 
   var ua = navigator.userAgent || ''
-  // Previews made by apps and search engines are not people.
-  if (/bot\b|crawl|spider|preview|facebookexternalhit|headless/i.test(ua)) return
+  // Previews made by apps, search engines and automated browsers are not people. They go to a
+  // counter of their own. "Cubot" is a phone brand.
+  var robots = /bot\b|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|headless|lighthouse|googleother|google-inspectiontool|mediapartners|phantomjs|puppeteer|playwright|python|curl\//i
+  if (navigator.webdriver || robots.test(ua.replace(/cubot/ig, ''))) {
+    pages = pages.slice(0, 2)
+    add(['robos'])
+    return
+  }
   var iphone = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
   // Coming back from the store or reloading is not another click.

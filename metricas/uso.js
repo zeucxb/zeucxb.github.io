@@ -55,6 +55,7 @@ const reviews = {
 // What the copy leaves out, from the surest sign to the least sure.
 const testRules = {
   apple: 'TestFlight e revisão da Apple: iPhone com versão que ainda não estava à venda',
+  revisor: 'Revisor da Apple depois da aprovação: iPhone ou iPad na região da sede da Apple',
   compra: 'Compra de teste da App Store',
   emulador: 'Emuladores: celulares simulados no computador',
   google: 'Teste automático do Google Play: modelo OnePlus8Pro'

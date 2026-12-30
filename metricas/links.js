@@ -49,6 +49,8 @@ export function drawLinks({ total, days, sources }, range) {
       card('Botões das lojas', 'Toques na página. iPhone e Android vão direto para a loja, sem tocar no botão.',
         bars(buttons.map(([field, name]) => [name, count(total, field)])))),
     ...sourceCards(sources),
-    el('p', { class: 'nota' }, 'Uma pessoa é um navegador: quem abre pelo Instagram e depois pelo Safari conta duas vezes. Origens contam desde 29/12/2026, às 17:07.')
+    el('p', { class: 'nota' }, 'Uma pessoa é um navegador: quem abre pelo Instagram e depois pelo Safari conta duas vezes. Origens contam desde 29/12/2026, às 17:07.'),
+    el('p', { class: 'nota' }, `Robôs fora destes números: ${count(total, 'robos')}, contados desde 30/12/2026. São os que se identificam no navegador, `
+      + 'como buscadores e prévias de link. Antes disso eles já não entravam, mas ninguém contava quantos eram.')
   ]
 }
