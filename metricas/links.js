@@ -1,0 +1,54 @@
+// The clicks on the store links. The source names come from links anyone can write.
+import { bars, card, daily, el, table, tile } from '/metricas/comum.js'
+
+const devices = [['iphone', 'iPhone'], ['android', 'Android'], ['computador', 'Computador']]
+const buttons = [['botao_app_store', 'App Store'], ['botao_google_play', 'Google Play']]
+// Meta fills these by itself in ads.
+const sourceNames = { 'sem-origem': 'Sem origem no link', fb: 'Facebook (fb)', ig: 'Instagram (ig)' }
+
+const count = (values, field) => values?.[field] || 0
+
+/** The last [size] days in São Paulo, with zeros where nobody clicked. */
+export function lastDays(days, size, now = Date.now()) {
+  return Array.from({ length: size }, (_, i) => {
+    const day = new Date(now - 3 * 36e5 - (size - 1 - i) * 864e5).toISOString().slice(0, 10)
+    return { day, values: [count(days[day], 'total'), count(days[day], 'pessoas')] }
+  })
+}
+
+function sourceCards(sources) {
+  const all = Object.entries(sources).map(([id, values]) => {
+    const [source, campaign] = id.split('_')
+    return { source: Object.hasOwn(sourceNames, source) ? sourceNames[source] : source, campaign, values }
+  }).sort((a, b) => count(b.values, 'total') - count(a.values, 'total'))
+  const rows = (list, name) => list.slice(0, 10).map((row) => [name(row), count(row.values, 'total')])
+  const bySource = all.filter((row) => !row.campaign)
+  const byCampaign = all.filter((row) => row.campaign)
+  const empty = (text) => el('p', { class: 'nota' }, text)
+  return [
+    el('div', { class: 'dupla' },
+      card('Origem', 'Aberturas, desde o início', bySource.length ? bars(rows(bySource, (row) => row.source)) : empty('Nenhum clique ainda.')),
+      card('Campanha', 'Aberturas, desde o início', byCampaign.length
+        ? bars(rows(byCampaign, (row) => `${row.source} · ${row.campaign}`))
+        : empty('Nenhuma ainda. Ponha utm_campaign no link.'))),
+    card('Detalhe por origem e campanha', '', el('div', { class: 'origens' }, table(
+      ['Origem', 'Campanha', 'Aberturas', 'Pessoas', ...devices.map((d) => d[1]), ...buttons.map((b) => b[1])],
+      all.map(({ source, campaign, values }) => [source, campaign || '—',
+        ...['total', 'pessoas', ...devices.map((d) => d[0]), ...buttons.map((b) => b[0])].map((field) => count(values, field))]))))
+  ]
+}
+
+export function drawLinks({ total, days, sources }, range) {
+  return [
+    el('section', { class: 'numeros', 'aria-label': 'Desde o início' },
+      ...[['Aberturas do link', 'total'], ['Pessoas', 'pessoas'], ['Toques na App Store', 'botao_app_store'], ['Toques no Google Play', 'botao_google_play']]
+        .map(([name, field]) => tile(name, count(total, field), 'desde o início'))),
+    card('Por dia', '', daily(lastDays(days, range), [['Aberturas', 'var(--series-1)'], ['Pessoas', 'var(--series-2)']], 'Aberturas e pessoas por dia')),
+    el('div', { class: 'dupla' },
+      card('Aparelhos', 'Aberturas, desde o início', bars(devices.map(([field, name]) => [name, count(total, field)]))),
+      card('Botões das lojas', 'Toques na página. iPhone e Android vão direto para a loja, sem tocar no botão.',
+        bars(buttons.map(([field, name]) => [name, count(total, field)])))),
+    ...sourceCards(sources),
+    el('p', { class: 'nota' }, 'Uma pessoa é um navegador: quem abre pelo Instagram e depois pelo Safari conta duas vezes. Origens contam desde 29/12/2026, às 17:07.')
+  ]
+}
