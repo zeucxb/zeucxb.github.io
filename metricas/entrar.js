@@ -6,6 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
 import { el } from '/metricas/comum.js'
 import { drawLinks } from '/metricas/links.js'
+import { drawFeedback } from '/metricas/opinioes.js'
 import { drawUsage } from '/metricas/uso.js'
 
 const auth = getAuth(initializeApp({
@@ -28,18 +29,22 @@ async function read(path) {
   return answer.json()
 }
 
-async function list(path) {
-  const found = {}
+async function documentsOf(path) {
+  const all = []
   let page = ''
   do {
     const { documents = [], nextPageToken = '' } = await read(path + '?pageSize=300&pageToken=' + encodeURIComponent(page))
-    for (const { name, fields = {} } of documents) {
-      found[name.split('/').pop()] = Object.fromEntries(
-        Object.entries(fields).map(([key, value]) => [key, Number(value.integerValue ?? value.doubleValue ?? 0)]))
-    }
+    all.push(...documents)
     page = nextPageToken
   } while (page)
-  return found
+  return all
+}
+
+async function list(path) {
+  return Object.fromEntries((await documentsOf(path)).map(({ name, fields = {} }) => [
+    name.split('/').pop(),
+    Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, Number(value.integerValue ?? value.doubleValue ?? 0)]))
+  ]))
 }
 
 async function usage(app) {
@@ -52,12 +57,23 @@ async function usage(app) {
   }
 }
 
+async function feedback(app) {
+  return (await documentsOf('feedback/' + app + '/mensagens')).map(({ fields, createTime }) => ({
+    score: Number(fields.nota.integerValue),
+    text: fields.texto.stringValue,
+    version: fields.versao.stringValue,
+    system: fields.sistema.stringValue,
+    language: fields.idioma.stringValue,
+    at: Date.parse(createTime)
+  })).sort((a, b) => b.at - a.at)
+}
+
 async function load(app) {
-  const [apps, saved, days, sources] = await Promise.all(
-    [list('links'), usage(app), list('links/' + app + '/dias'), list('links/' + app + '/origens')])
+  const [apps, saved, days, sources, messages] = await Promise.all(
+    [list('links'), usage(app), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
 function draw(data) {
@@ -72,9 +88,10 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['links', 'Cliques nos links']], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
-    ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range) : drawLinks(data.links, chosen.range)))
+    ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
+      : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
 }
 
 function ask(message) {

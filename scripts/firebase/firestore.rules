@@ -58,6 +58,23 @@ service cloud.firestore {
       allow read: if allowed();
     }
 
+    // What people think of the app, sent by the app itself without anything about who they are.
+    // Anyone can add one; only the allowed accounts read them. Deleting is done in the console.
+    match /feedback/{app}/mensagens/{id} {
+      function short(field, size) {
+        return request.resource.data[field] is string && request.resource.data[field].size() <= size;
+      }
+
+      allow read: if allowed();
+      allow create: if app in ['piano-cascade', 'teste']
+        && request.resource.data.keys().hasOnly(['nota', 'texto', 'versao', 'sistema', 'idioma'])
+        && request.resource.data.keys().hasAll(['nota', 'texto', 'versao', 'sistema', 'idioma'])
+        && request.resource.data.nota is int
+        && request.resource.data.nota >= 0 && request.resource.data.nota <= 10
+        && short('texto', 1000) && short('versao', 20) && short('idioma', 20)
+        && request.resource.data.sistema in ['ios', 'android'];
+    }
+
     match /links/{app} {
       allow create, update: if known(app) && oneClick();
 
