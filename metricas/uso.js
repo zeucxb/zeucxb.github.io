@@ -27,7 +27,8 @@ const eventNames = {
   notification_sent: 'Notificação enviada', notification_opened: 'Notificação aberta (app)', notification_failed: 'Notificação com erro',
   notification_settings_opened: 'Ajustes de notificação abertos', reminders_changed: 'Lembretes alterados', app_returned: 'Voltou depois de dias',
   review_check: 'Checagem do pedido de avaliação', review_requested: 'Avaliação pedida', review_unavailable: 'Avaliação indisponível',
-  ad_skipped: 'Anúncio pulado pela avaliação',
+  ad_skipped: 'Anúncio pulado pela avaliação', feedback_shown: 'Pergunta de opinião exibida', feedback_closed: 'Pergunta de opinião fechada',
+  feedback_sent: 'Opinião enviada', feedback_failed: 'Opinião não enviada',
   // Calculadora
   simulate: 'Simulação', simulate_investment: 'Simulação de investimento',
   investment_type_changed: 'Tipo de investimento alterado', tax_type_changed: 'Tipo de taxa alterado', rate_alert_opened: 'Alerta de taxa aberto',
@@ -63,7 +64,7 @@ const testRules = {
 const blue = 'var(--series-1)', orange = 'var(--series-2)'
 const chosenEvent = {}
 
-const eventName = (code) => Object.hasOwn(eventNames, code) ? eventNames[code] : code
+export const eventName = (code) => Object.hasOwn(eventNames, code) ? eventNames[code] : code
 const known = (text, other) => !text || text === '(not set)' ? other : text
 const sum = (values = []) => values.reduce((all, value) => all + value, 0)
 
