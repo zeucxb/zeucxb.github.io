@@ -22,13 +22,14 @@ service cloud.firestore {
     }
 
     function oneClick() {
-      let fields = ['total', 'pessoas', 'iphone', 'android', 'computador', 'botao_app_store', 'botao_google_play'];
+      let fields = ['total', 'pessoas', 'iphone', 'android', 'computador', 'botao_app_store', 'botao_google_play', 'robos'];
       let devices = added('iphone') + added('android') + added('computador');
       let buttons = added('botao_app_store') + added('botao_google_play');
       return request.resource.data.keys().hasOnly(fields)
         && added('iphone') >= 0 && added('android') >= 0 && added('computador') >= 0
         && added('botao_app_store') >= 0 && added('botao_google_play') >= 0
-        && devices + buttons == 1
+        && added('robos') >= 0
+        && devices + buttons + added('robos') == 1
         && added('total') == devices
         && added('pessoas') >= 0 && added('pessoas') <= devices;
     }
