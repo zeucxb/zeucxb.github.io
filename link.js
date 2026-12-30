@@ -3,6 +3,9 @@
 // remembers that it was already counted, to tell people from clicks.
 //
 // The source comes from the link: ?utm_source=instagram&utm_campaign=natal, or ?src=grupo-x.
+// Without it, the app or site that opened the page tells (Instagram, Facebook...).
+// Google Play receives the source and the campaign too, so Analytics knows where each
+// installation came from. The App Store has nothing like it.
 //
 // To use it on another page: <script src="/link.js" data-app="calculadora" defer></script>
 // and data-store="app_store" or "google_play" on each store button. The app must be in
@@ -24,11 +27,38 @@
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
   }
 
+  var ua = navigator.userAgent || ''
+
+  function opener() {
+    if (/Instagram/i.test(ua)) return 'instagram'
+    if (/FBAN|FBAV|FB_IAB/.test(ua)) return 'facebook'
+    if (/TikTok|musical_ly|BytedanceWebview/i.test(ua)) return 'tiktok'
+    var host = (/^(?:https?|android-app):\/\/([^/]+)/.exec(document.referrer) || [])[1] || ''
+    var sites = {
+      instagram: /(^|\.)instagram\.com$|^com\.instagram\./, facebook: /(^|\.)facebook\.com$|^com\.facebook\./,
+      tiktok: /(^|\.)tiktok\.com$/, youtube: /(^|\.)youtube\.com$|^com\.google\.android\.youtube$/,
+      whatsapp: /(^|\.)whatsapp\.com$|^com\.whatsapp/, x: /^t\.co$|(^|\.)(x|twitter)\.com$/,
+      reddit: /(^|\.)reddit\.com$/, linkedin: /(^|\.)linkedin\.com$|^lnkd\.in$/, google: /(^|\.)google\.[a-z.]+$/
+    }
+    for (var name in sites) if (sites[name].test(host)) return name
+    return ''
+  }
+
   var query = new URLSearchParams(location.search)
-  var source = clean(query.get('utm_source') || query.get('src'))
+  var source = clean(query.get('utm_source') || query.get('src')) || opener()
   var campaign = clean(query.get('utm_campaign'))
   var pages = ['', '/dias/' + day(), '/origens/' + (source || 'sem-origem')]
   if (campaign) pages.push('/origens/' + (source || 'sem-origem') + '_' + campaign)
+
+  // Also used by the page when it goes to the store by itself.
+  window.storeLink = function (store) {
+    if (store.indexOf('https://play.google.com/') !== 0) return store
+    var from = 'utm_source=' + (source || 'cxb-app') + '&utm_medium=link' + (campaign ? '&utm_campaign=' + campaign : '')
+    return store + '&referrer=' + encodeURIComponent(from)
+  }
+  document.querySelectorAll('a[data-store="google_play"]').forEach(function (button) {
+    button.href = window.storeLink(button.href)
+  })
 
   // True only the first time this browser is counted on that page of numbers.
   function first(page) {
@@ -63,7 +93,6 @@
     } catch (e) {}
   }
 
-  var ua = navigator.userAgent || ''
   // Previews made by apps, search engines and automated browsers are not people. They go to a
   // counter of their own. "Cubot" is a phone brand.
   var robots = /bot\b|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|headless|lighthouse|googleother|google-inspectiontool|mediapartners|phantomjs|puppeteer|playwright|python|curl\//i

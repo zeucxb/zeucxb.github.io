@@ -14,6 +14,13 @@ export function el(tag, options = {}, ...children) {
   return node
 }
 
+/** Meta fills "fb" and "ig" by itself in ads. "cxb-app" is what link.js sends without a source. */
+export const sourceNames = {
+  'sem-origem': 'Sem origem no link', fb: 'Facebook (fb)', ig: 'Instagram (ig)', instagram: 'Instagram', facebook: 'Facebook',
+  tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp', x: 'X (Twitter)', reddit: 'Reddit', linkedin: 'LinkedIn', google: 'Google',
+  'cxb-app': 'Link cxb.app, sem origem'
+}
+
 export const shortDay = (day) => day.slice(8) + '/' + day.slice(5, 7)
 
 function scale(top) {

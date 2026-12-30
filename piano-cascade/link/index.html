@@ -38,7 +38,8 @@
   function open() {
     if (sent) return
     sent = true
-    location.href = store
+    // link.js adds where the visitor came from.
+    location.href = window.storeLink ? window.storeLink(store) : store
   }
   // Leave only after the page is on screen: otherwise it stays blank behind the store.
   if (store && arrived) {

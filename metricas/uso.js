@@ -11,7 +11,12 @@ const eventNames = {
   ad_click: 'Toque em anúncio', ad_query: 'Pedido de anúncio', ad_reward: 'Recompensa de anúncio', ad_load_failed: 'Anúncio não carregou',
   notification_receive: 'Notificação recebida', notification_open: 'Notificação aberta', notification_dismiss: 'Notificação dispensada',
   notification_foreground: 'Notificação com o app aberto', firebase_campaign: 'Veio de campanha', dynamic_link_app_open: 'Abertura por link',
+  // Crashlytics, joined to the journeys
+  crash_fatal: 'Falha que fechou o app', crash_anr: 'App travado', crash_non_fatal: 'Erro contornado pelo app',
+  // Both apps
+  screen_slow: 'Tela lenta',
   // Piano Cascade
+  song_started: 'Música iniciada', song_left: 'Saiu no meio da música',
   full_version_offer_shown: 'Oferta da versão completa exibida', full_version_offer_closed: 'Oferta fechada',
   full_version_product_unavailable: 'Produto indisponível na loja', full_version_purchase_started: 'Compra iniciada',
   full_version_purchase_pending: 'Compra pendente', full_version_purchase_canceled: 'Compra cancelada',
