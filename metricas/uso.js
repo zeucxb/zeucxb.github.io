@@ -30,6 +30,7 @@ const eventNames = {
   ad_skipped: 'Anúncio pulado pela avaliação',
   // Calculadora
   simulate: 'Simulação', simulate_investment: 'Simulação de investimento',
+  investment_type_changed: 'Tipo de investimento alterado', tax_type_changed: 'Tipo de taxa alterado', rate_alert_opened: 'Alerta de taxa aberto',
   remove_ads_offer_shown: 'Oferta sem anúncios exibida', remove_ads_offer_closed: 'Oferta fechada',
   remove_ads_product_unavailable: 'Produto indisponível na loja', remove_ads_store_unavailable: 'Loja indisponível',
   remove_ads_purchase_started: 'Compra iniciada', remove_ads_purchase_pending: 'Compra pendente',
@@ -42,9 +43,9 @@ const eventNames = {
   rate_alerts_declined: 'Alertas recusados', rate_alerts_subscribed: 'Alertas ativados', rate_alerts_subscribe_failed: 'Alertas com erro'
 }
 const purchasePath = {
-  'piano-cascade': ['free_limit_reached', 'full_version_offer_shown', 'full_version_purchase_started', 'purchase',
+  'piano-cascade': ['free_limit_reached', 'full_version_offer_shown', 'full_version_product_unavailable', 'full_version_purchase_started', 'purchase',
     'full_version_purchase_pending', 'full_version_purchase_canceled', 'full_version_purchase_failed', 'full_version_restored'],
-  calculadora: ['remove_ads_offer_shown', 'remove_ads_purchase_started', 'purchase',
+  calculadora: ['remove_ads_offer_shown', 'remove_ads_product_unavailable', 'remove_ads_store_unavailable', 'remove_ads_purchase_started', 'purchase',
     'remove_ads_purchase_pending', 'remove_ads_purchase_canceled', 'remove_ads_purchase_failed', 'remove_ads_restored']
 }
 const reviews = {
@@ -58,12 +59,15 @@ const eventName = (code) => Object.hasOwn(eventNames, code) ? eventNames[code] :
 const known = (text, other) => !text || text === '(not set)' ? other : text
 const sum = (values = []) => values.reduce((all, value) => all + value, 0)
 
-function country(id) {
-  try {
-    return new Intl.DisplayNames('pt-BR', { type: 'region' }).of(id)
-  } catch {
-    return 'Não identificado'
+/** Users by country, with everyone the store or the network hides in one row. */
+function countries(rows) {
+  const names = new Intl.DisplayNames('pt-BR', { type: 'region' })
+  const found = new Map()
+  for (const [id, people] of rows) {
+    const name = /^[A-Z]{2}$/.test(id) ? names.of(id) : 'Não identificado'
+    found.set(name, (found.get(name) || 0) + people)
   }
+  return [...found].sort((a, b) => b[1] - a[1]).slice(0, 8)
 }
 
 function change(now, before, range) {
@@ -100,11 +104,13 @@ export function drawUsage(app, saved, range) {
     day, values: lists.map((list) => list?.[data.dias.length - range + i] || 0)
   }))
   const times = Object.fromEntries(period.eventos.map(([code, count]) => [code, count]))
+  // The same sale can come as purchase, from the app, and as in_app_purchase, from Google.
+  // Taking the larger of the two each day counts it once.
+  const sales = (lists) => sum(points([lists.purchase, lists.in_app_purchase]).map((p) => Math.max(...p.values)))
+  times.purchase = sales(data.eventos)
   const steps = (codes) => bars(codes.map((code) => [eventName(code), times[code] || 0]))
   const [users, fresh, sessions] = period.agora
   const [oldUsers, oldFresh, oldSessions] = period.antes
-  // Google also logs in_app_purchase by itself: adding both would count a sale twice.
-  const revenue = sum((data.receita.purchase || data.receita.in_app_purchase)?.slice(-range))
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: data.moeda })
   const late = Date.now() - updated > 4 * 36e5
   return [
@@ -113,7 +119,7 @@ export function drawUsage(app, saved, range) {
       tile('Usuários', users, change(users, oldUsers, range)),
       tile('Novos usuários', fresh, change(fresh, oldFresh, range)),
       tile('Aberturas', sessions, change(sessions, oldSessions, range)),
-      tile('Compras', times.purchase || 0), tile('Receita', money.format(revenue))),
+      tile('Compras', times.purchase), tile('Receita', money.format(sales(data.receita)))),
     el('div', { class: 'dupla' },
       card('Usuários por dia', '', daily(points([data.diario.usuarios, data.diario.novos]), [['Usuários', blue], ['Novos', orange]], 'Usuários por dia')),
       card('Aberturas por dia', '', daily(points([data.diario.sessoes]), [['Aberturas', blue]], 'Aberturas por dia'))),
@@ -125,8 +131,9 @@ export function drawUsage(app, saved, range) {
       card('Plataforma', 'Usuários', bars(period.plataformas.map(([name, people]) => [known(name, 'Não identificada'), people]))),
       card('Versão do app', 'Usuários. Quem atualizou no período conta nas duas versões.',
         bars(period.versoes.slice(0, 8).map(([platform, version, people]) => [`${known(version, 'Não identificada')} · ${platform}`, people]))),
-      card('País', 'Usuários', bars(period.paises.slice(0, 8).map(([id, people]) => [country(id), people])))),
+      card('País', 'Usuários', bars(countries(period.paises)))),
     el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
-      + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem.')
+      + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem. '
+      + 'Os números incluem testes seus e das lojas.')
   ]
 }
