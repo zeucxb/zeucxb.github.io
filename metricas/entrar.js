@@ -4,6 +4,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+import { drawAds } from '/metricas/anuncios.js'
 import { el } from '/metricas/comum.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
@@ -21,6 +22,7 @@ const notice = document.getElementById('aviso')
 const enter = document.getElementById('entrar')
 const panel = document.getElementById('painel')
 const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora Renda Fixa', teste: 'Testes' }
+const adApps = ['piano-cascade', 'calculadora']
 const chosen = { view: 'uso', app: 'piano-cascade', range: 7 }
 
 async function read(path) {
@@ -70,11 +72,12 @@ async function feedback(app) {
 }
 
 async function load(app) {
-  const [apps, saved, paths, days, sources, messages] = await Promise.all(
-    [list('links'), usage(app), usage(app + '-jornadas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
+  const [apps, saved, paths, days, sources, messages, ...ads] = await Promise.all(
+    [list('links'), usage(app), usage(app + '-jornadas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app),
+      ...adApps.map((name) => usage(name + '-anuncios'))])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, paths, messages, links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, paths, messages, ads: Object.fromEntries(adApps.map((name, i) => [name, ads[i]])), links: { total: apps[app] || {}, days, sources } }
 }
 
 function draw(data) {
@@ -89,10 +92,11 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['anuncios', 'Anúncios'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
     ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
+      : chosen.view === 'anuncios' ? drawAds(data.app, data.ads, chosen.range, appNames, data.usage)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
 }
 
