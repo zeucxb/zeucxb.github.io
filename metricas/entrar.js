@@ -4,7 +4,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
-import { el } from '/metricas/comum.js'
+import { el, unused } from '/metricas/comum.js'
+import { drawReports } from '/metricas/denuncias.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
@@ -21,6 +22,13 @@ const notice = document.getElementById('aviso')
 const enter = document.getElementById('entrar')
 const panel = document.getElementById('painel')
 const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora Renda Fixa', teste: 'Testes' }
+// Every module is there for every app. Here, the apps that already have the ones that depend on the app itself;
+// in the others, they are empty.
+const modules = {
+  opinioes: { name: 'Opiniões', apps: ['piano-cascade', 'teste'] },
+  denuncias: { name: 'Denúncias', apps: ['piano-cascade'] }
+}
+const uses = (view, app) => !modules[view] || modules[view].apps.includes(app)
 const chosen = { view: 'uso', app: 'piano-cascade', range: 7 }
 
 async function read(path) {
@@ -28,6 +36,19 @@ async function read(path) {
   const answer = await fetch(base + path, { headers })
   if (!answer.ok) throw Object.assign(new Error('HTTP ' + answer.status), { status: answer.status })
   return answer.json()
+}
+
+/** Reports of nicknames. Who may see and rename is decided there, in functions/conta/painel.js of the Piano. */
+const reviews = {
+  'piano-cascade': async (data) => {
+    const answer = await fetch('https://southamerica-east1-piano-cascade.cloudfunctions.net/revisarDenuncias', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data })
+    })
+    if (!answer.ok) throw new Error('HTTP ' + answer.status)
+    return (await answer.json()).result
+  }
 }
 
 async function documentsOf(path) {
@@ -80,6 +101,7 @@ async function load(app) {
 function draw(data) {
   const pick = (options, field) => options.map(([value, name]) => el('button', {
     'aria-pressed': String(chosen[field] === value),
+    class: field === 'view' && !uses(value, data.app) ? 'sem-uso' : null,
     on: { click: () => { chosen[field] = value; draw(data) } }
   }, name))
   panel.replaceChildren(
@@ -89,11 +111,13 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ['opinioes', 'Opiniões']], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
-    ...(chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
+    ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
+      : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
-      : chosen.view === 'links' ? drawLinks(data.links, chosen.range) : drawFeedback(data.messages, chosen.range)))
+      : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
+      : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range)))
 }
 
 function ask(message) {
