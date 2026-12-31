@@ -23,8 +23,9 @@ export const sourceNames = {
 
 export const shortDay = (day) => day.slice(8) + '/' + day.slice(5, 7)
 
-function scale(top) {
-  if (top <= 4) return [4, 1]
+/** The top of the axis and its step. Money can have steps smaller than one. */
+function scale(top, whole) {
+  if (whole ? top <= 4 : !top) return [4, 1]
   const power = 10 ** Math.floor(Math.log10(top / 4))
   const step = [1, 2, 5, 10].map((n) => n * power).find((n) => n * 4 >= top)
   return [Math.ceil(top / step) * step, step]
@@ -41,20 +42,23 @@ function column(x, y, width, height, color) {
 
 /**
  * Draws one chart into [box]. points: [{ day, values }]; series: [[name, color]], in the
- * order of the values. Columns up to a month, lines after that.
+ * order of the values. Columns up to a month, lines after that. [money] formats values that
+ * are not whole numbers.
  */
-function plot(box, points, series, label) {
+function plot(box, points, series, label, money) {
+  const show = money || number
   const width = Math.max(260, box.clientWidth), height = 230
-  const left = 36, bottom = 24, top = 10
-  const [max, step] = scale(Math.max(...points.flatMap((p) => p.values)))
+  const left = money ? 68 : 36, bottom = 24, top = 10
+  const [max, step] = scale(Math.max(...points.flatMap((p) => p.values)), !money)
   const band = (width - left) / points.length
   const y = (value) => top + (height - top - bottom) * (1 - value / max)
   const x = (i) => left + band * (i + 0.5)
   const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'group', 'aria-label': label })
-  for (let value = 0; value <= max; value += step) {
+  for (let i = 0; i <= Math.round(max / step); i++) {
+    const value = i * step
     svg.append(
       el('line', { class: 'grade', x1: left, x2: width, y1: y(value), y2: y(value) }),
-      el('text', { x: left - 8, y: y(value) + 4, 'text-anchor': 'end' }, number.format(value)))
+      el('text', { x: left - 8, y: y(value) + 4, 'text-anchor': 'end' }, show.format(value)))
   }
   if (points.length > 31) {
     series.forEach(([, color], k) => svg.append(el('path', {
@@ -79,8 +83,8 @@ function plot(box, points, series, label) {
   const tip = el('div', { class: 'dica', hidden: true })
   const hide = () => { tip.hidden = true }
   points.forEach((p, i) => {
-    const lines = series.map(([name], k) => `${number.format(p.values[k])} ${name.toLowerCase()}`)
-    const show = () => {
+    const lines = series.map(([name], k) => `${show.format(p.values[k])} ${name.toLowerCase()}`)
+    const point = () => {
       tip.replaceChildren(el('b', {}, shortDay(p.day)), ...lines.map((line) => el('div', {}, line)))
       tip.hidden = false
       tip.style.left = Math.max(0, Math.min(box.clientWidth - tip.offsetWidth, x(i) / width * box.clientWidth - tip.offsetWidth / 2)) + 'px'
@@ -88,26 +92,26 @@ function plot(box, points, series, label) {
     svg.append(el('rect', {
       class: 'alvo', x: left + band * i, y: top, width: band, height: height - top - bottom, tabindex: 0, role: 'img',
       'aria-label': `${shortDay(p.day)}: ${lines.join(', ')}`,
-      on: { pointerenter: show, pointerdown: show, focus: show, pointerleave: hide, blur: hide }
+      on: { pointerenter: point, pointerdown: point, focus: point, pointerleave: hide, blur: hide }
     }))
   })
   box.replaceChildren(svg, tip)
 }
 
 /** Chart by day with its legend and its table. It follows the width of the page. */
-export function daily(points, series, label) {
+export function daily(points, series, label, money) {
   const box = el('div', { class: 'grafico' })
   let seen = 0
   new ResizeObserver(() => {
     if (box.clientWidth === seen || !box.clientWidth) return
     seen = box.clientWidth
-    plot(box, points, series, label)
+    plot(box, points, series, label, money)
   }).observe(box)
   return el('div', {},
     series.length > 1 ? el('div', { class: 'legenda' }, ...series.map(([name, color]) =>
       el('span', {}, el('i', { style: 'background:' + color }), name))) : '',
     box, el('details', {}, el('summary', {}, 'Ver em tabela'), table(['Dia', ...series.map(([name]) => name)],
-      points.filter((p) => p.values.some(Boolean)).reverse().map((p) => [shortDay(p.day), ...p.values]))))
+      points.filter((p) => p.values.some(Boolean)).reverse().map((p) => [shortDay(p.day), ...(money ? p.values.map((value) => money.format(value)) : p.values)]))))
 }
 
 export function bars(rows) {

@@ -4,6 +4,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+import { drawSubscriptions } from '/metricas/assinaturas.js'
 import { el, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
 import { drawJourneys } from '/metricas/jornadas.js'
@@ -25,6 +26,7 @@ const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora R
 // Every module is there for every app. Here, the apps that already have the ones that depend on the app itself;
 // in the others, they are empty.
 const modules = {
+  assinaturas: { name: 'Assinaturas', apps: ['piano-cascade'] },
   opinioes: { name: 'Opiniões', apps: ['piano-cascade', 'teste'] },
   denuncias: { name: 'Denúncias', apps: ['piano-cascade'] }
 }
@@ -91,11 +93,11 @@ async function feedback(app) {
 }
 
 async function load(app) {
-  const [apps, saved, paths, days, sources, messages] = await Promise.all(
-    [list('links'), usage(app), usage(app + '-jornadas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
+  const [apps, saved, paths, subscriptions, days, sources, messages] = await Promise.all(
+    [list('links'), usage(app), usage(app + '-jornadas'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, paths, messages, links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, paths, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
 function draw(data) {
@@ -116,6 +118,7 @@ function draw(data) {
     ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
       : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
+      : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
       : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
 }
