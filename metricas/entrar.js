@@ -117,7 +117,7 @@ function draw(data) {
       : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
-      : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range)))
+      : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
 }
 
 function ask(message) {
