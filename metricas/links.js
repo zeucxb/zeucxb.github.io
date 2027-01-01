@@ -1,5 +1,5 @@
 // The clicks on the store links. The source names come from links anyone can write.
-import { bars, card, daily, el, sourceNames, table, tile } from '/metricas/comum.js'
+import { bars, card, chosenDates, daily, el, periodName, sourceNames, table, tile } from '/metricas/comum.js'
 
 const devices = [['iphone', 'iPhone'], ['android', 'Android'], ['computador', 'Computador']]
 const buttons = [['botao_app_store', 'App Store'], ['botao_google_play', 'Google Play']]
@@ -37,11 +37,12 @@ function sourceCards(sources) {
 }
 
 export function drawLinks({ total, days, sources }, range) {
+  const last = chosenDates() ? Date.parse(chosenDates().to + 'T12:00:00-03:00') : Date.now()
   return [
     el('section', { class: 'numeros', 'aria-label': 'Desde o início' },
       ...[['Aberturas do link', 'total'], ['Pessoas', 'pessoas'], ['Toques na App Store', 'botao_app_store'], ['Toques no Google Play', 'botao_google_play']]
         .map(([name, field]) => tile(name, count(total, field), 'desde o início'))),
-    card(range === 1 ? 'Hoje' : 'Por dia', '', daily(lastDays(days, range), [['Aberturas', 'var(--series-1)'], ['Pessoas', 'var(--series-2)']], 'Aberturas e pessoas por dia')),
+    card(range === 1 ? periodName() : 'Por dia', '', daily(lastDays(days, range, last), [['Aberturas', 'var(--series-1)'], ['Pessoas', 'var(--series-2)']], 'Aberturas e pessoas por dia')),
     el('div', { class: 'dupla' },
       card('Aparelhos', 'Aberturas, desde o início', bars(devices.map(([field, name]) => [name, count(total, field)]))),
       card('Botões das lojas', 'Toques na página. iPhone e Android vão direto para a loja, sem tocar no botão.',

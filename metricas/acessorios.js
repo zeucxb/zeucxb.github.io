@@ -8,10 +8,8 @@ const share = (part, all, of) => all ? `${number.format(Math.round(part / all * 
 /** Who pays and who does not. It comes from the export per device, which the server adds up in functions/metricas/jornadas.js. */
 function payers(paths, range) {
   const title = 'Quem paga e quem não paga'
-  if (!paths?.data.pagantes) return card(title, '', el('p', { class: 'nota' }, 'Os números de quem paga ainda não chegaram.'))
+  if (!paths?.data.pagantes) return card(title, '', el('p', { class: 'nota' }, 'Ainda não há números de quem paga neste período. Eles vêm da cópia diária, e cada dia entra nela no dia seguinte.'))
   const { pagantes: { dias, periodos }, ate, rotulo } = paths.data
-  // It comes from the daily export, which has no today.
-  if (range === 1 && !rotulo) return card(title, '', el('p', { class: 'nota' }, 'O dia de hoje só entra aqui amanhã, com a cópia diária.'))
   const groups = periodos[range]
   return card(title, 'Aparelhos. ' + (rotulo || `${Math.min(range, dias)} dias até ${ate.split('-').reverse().join('/')}`),
     table(['Tipo', 'Usaram', 'Com acessório'],
@@ -24,7 +22,7 @@ export function drawAccessories(saved, range, paths) {
   const accessory = saved?.data.acessorio
   if (!accessory) return [card('Acessórios', '', el('p', { class: 'nota' }, 'Os números dos acessórios ainda não chegaram.'))]
   const { dias, eventos, rotulo } = saved.data
-  const label = rotulo || periodName(range, dias.at(-1))
+  const label = rotulo || periodName(dias.at(-1))
   const { aparelhos, usos: [uses, usesWith] } = accessory.periodos[range]
   const total = (i) => aparelhos.reduce((all, row) => all + row[i], 0)
   const people = total(1), peopleWith = total(2)

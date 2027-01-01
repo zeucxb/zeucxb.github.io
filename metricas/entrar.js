@@ -7,13 +7,14 @@ import {
 import { drawAccessories } from '/metricas/acessorios.js'
 import { drawAds } from '/metricas/anuncios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
-import { el, periodName, unused } from '/metricas/comum.js'
+import { drawCalendar } from '/metricas/calendario.js'
+import { dayIn, daysBetween, el, periodName, plusDays, setPeriod, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
-import { active, applyFilters, drawFilters, mark } from '/metricas/filtros.js'
-import { drawJourneys, drawToday } from '/metricas/jornadas.js'
+import { active, applyFilters, copyDays, drawFilters, mark } from '/metricas/filtros.js'
+import { drawJourneys, drawWithoutJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
-import { drawRegions } from '/metricas/regioes.js'
+import { drawRegions, within } from '/metricas/regioes.js'
 import { drawUsage } from '/metricas/uso.js'
 
 const auth = getAuth(initializeApp({
@@ -37,8 +38,8 @@ const modules = {
   acessorios: { name: 'Acessórios', apps: ['piano-cascade'] }
 }
 const uses = (view, app) => !modules[view] || modules[view].apps.includes(app)
-const chosen = { view: 'uso', app: 'piano-cascade', range: 7, day: '', use: '', payer: '', sessions: '' }
-// The views that can be split by day, by use, by who pays and by sessions.
+const chosen = { view: 'uso', app: 'piano-cascade', range: 7, from: '', to: '', use: '', payer: '', sessions: '' }
+// The views that can be split by use, by who pays and by sessions.
 const filtered = ['uso', 'jornadas', 'regioes', 'acessorios']
 
 async function read(path) {
@@ -48,17 +49,44 @@ async function read(path) {
   return answer.json()
 }
 
+/** Asks a function of the Piano server, which decides who may use it. */
+async function ask(name, data) {
+  const answer = await fetch('https://southamerica-east1-piano-cascade.cloudfunctions.net/' + name, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data })
+  })
+  if (!answer.ok) throw new Error('HTTP ' + answer.status)
+  return (await answer.json()).result
+}
+
 /** Reports of nicknames. Who may see and rename is decided there, in functions/conta/painel.js of the Piano. */
-const reviews = {
-  'piano-cascade': async (data) => {
-    const answer = await fetch('https://southamerica-east1-piano-cascade.cloudfunctions.net/revisarDenuncias', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data })
-    })
-    if (!answer.ok) throw new Error('HTTP ' + answer.status)
-    return (await answer.json()).result
+const reviews = { 'piano-cascade': (data) => ask('revisarDenuncias', data) }
+
+// The days chosen in the calendar, already read: the copy only has the ready periods, and who used the app on two
+// days counts once. Read again with each update.
+const periods = new Map()
+const longest = 366
+
+/** { usage, devices } of the days chosen, or what to show meanwhile. */
+function readPeriod(data, { from, to, size }, redraw) {
+  const note = (...text) => ({ wait: [el('p', { class: 'nota', role: 'status' }, ...text)] })
+  if (size > longest) return note(`Escolha no máximo ${longest} dias.`)
+  const key = [data.app, from, to].join()
+  const known = periods.get(key)
+  if (known?.failed) return note('Não deu para ler este período. ', el('button', { on: { click: () => { periods.delete(key); redraw() } } }, 'Tentar de novo'))
+  if (known?.usage) return known
+  if (!known) {
+    periods.set(key, {})
+    ask('consultarMetricas', { app: data.app, de: from, ate: to }).then(({ dados: usage }) => {
+      const people = new Map(usage.pessoas.map(([country, state, city, code, platform, total]) => [[country, state, city, code, platform.toUpperCase()].join('|'), total]))
+      periods.set(key, {
+        usage: { data: usage, updated: Date.now() },
+        devices: (data.places?.data.aparelhos || []).map((device) => ({ ...device, pessoas: { [size]: people.get([...device.lugar, device.codigo, device.plataforma].join('|')) } }))
+      })
+    }, () => periods.set(key, { failed: true })).then(redraw)
   }
+  return note('Lendo o período no Google Analytics. Leva alguns segundos…')
 }
 
 async function documentsOf(path) {
@@ -109,30 +137,53 @@ async function load(app) {
   return { apps: names, app, usage: saved, paths, places, subscriptions, messages, ads: Object.fromEntries(modules.anuncios.apps.map((name, i) => [name, ads[i]])), links: { total: apps[app] || {}, days, sources } }
 }
 
-const today = () => chosen.range === 1 && !chosen.day
-
-/** Who goes on the map: always from the journeys, which know who was where. */
-function mapped(paths) {
-  if (!paths) return null
-  // Nobody has a journey today: the map goes with what the Analytics counts.
-  if (today()) return { users: [], label: periodName(1) }
-  const { usuarios: users, rotulo: label } = applyFilters(paths, chosen).paths.data
-  return { users, label }
-}
-
+let drawn
 function draw(data) {
-  // Today cannot be split: see drawFilters.
-  if (today()) Object.assign(chosen, { use: '', payer: '', sessions: '' })
+  drawn = data
+  const last = data.usage?.data.dias.at(-1) || dayIn(Date.now())
+  // Today alone is the ready period, which does not have to be read.
+  if (chosen.from === last && chosen.to === last) Object.assign(chosen, { range: 1, from: '', to: '' })
+  const { from, to } = chosen
+  const range = from ? daysBetween(from, to) : chosen.range
+  setPeriod({ size: range, from, to })
+  // The days to take from the daily copy, which has neither today nor the days before the export.
+  const dates = from ? { from, to } : range === 1 ? { from: last, to: last } : null
+  const copy = copyDays(data.paths)
+  const covered = Boolean(copy) && (!dates || (dates.from <= copy.to && dates.to >= copy.from))
+  if (!covered) Object.assign(chosen, { use: '', payer: '', sessions: '' })
   const filters = filtered.includes(chosen.view) && uses(chosen.view, data.app)
   // The filters come from the journeys: without them, there is nothing to split.
-  const { usage, paths, range, now } = filters && data.paths && active(chosen)
-    ? applyFilters(data.paths, chosen, data.usage?.data.moeda) : { usage: data.usage, paths: data.paths, range: chosen.range }
+  const journeys = data.paths && applyFilters(data.paths, { ...chosen, range, ...dates }, data.usage?.data.moeda)
+  const split = filters && data.paths && active(chosen)
+  const read = filters && !split && from ? readPeriod(data, { from, to, size: range }, () => { if (drawn === data) draw(data) }) : {}
+  const usage = split ? journeys.usage : read.usage || data.usage
+  const devices = read.devices || data.places?.data.aparelhos
+  const paths = split || (dates && covered) ? journeys.paths : data.paths
+  // Of the days chosen, the ones after the copy.
+  const waiting = () => split || !from || to <= copy.to || !read.usage ? [] : within(devices, range, usage.data)
+    .map((device) => ({ ...device, people: 1, uso: device.uso.filter(([at]) => dayIn(at) > copy.to), eventos: device.eventos.filter(([at]) => dayIn(at) > copy.to) }))
+    .filter((device) => device.eventos.length)
+  const change = (values) => { Object.assign(chosen, values); draw(data) }
   const pick = (options, field) => options.map(([value, name]) => el('button', {
-    'aria-pressed': String(chosen[field] === value && !(field === 'range' && filters && chosen.day)),
+    'aria-pressed': String(chosen[field] === value && !(field === 'range' && from)),
     class: field === 'view' && !uses(value, data.app) ? 'sem-uso' : null,
-    // A chosen day is its own period.
-    on: { click: () => { chosen[field] = value; if (field === 'range') chosen.day = ''; draw(data) } }
+    on: { click: () => change({ [field]: value, ...(field === 'range' && { from: '', to: '' }) }) }
   }, name))
+  const yesterday = plusDays(last, -1)
+  const [today, ...others] = pick([[1, 'Hoje'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range')
+  const date = (label, value, action) => el('label', {}, label, el('input', { type: 'date', value, min: '2020-01-01', max: last,
+    on: { change: ({ target }) => { if (target.validity.valid) change(target.value ? action(target.value) : { from: '', to: '' }) } } }))
+  const body = () => !uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
+    : read.wait ? read.wait
+    : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
+    : chosen.view === 'jornadas' && data.paths && !covered ? drawWithoutJourneys(usage, range, devices, data.paths)
+    : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, split || dates ? journeys?.now : undefined, waiting())
+    : chosen.view === 'regioes' ? drawRegions(usage, range, journeys && { users: journeys.paths.data.usuarios, label: dates ? periodName() : journeys.paths.data.rotulo }, devices)
+    : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, range)
+    : chosen.view === 'anuncios' ? drawAds(data.app, data.ads, range, appNames, data.usage)
+    : chosen.view === 'acessorios' ? drawAccessories(usage, range, covered ? paths : null)
+    : chosen.view === 'links' ? drawLinks(data.links, range)
+    : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, range, data.usage?.data)
   panel.replaceChildren(
     el('header', { class: 'topo' }, el('h1', {}, 'Métricas'),
       el('select', { 'aria-label': 'App', on: { change: (event) => show(event.target.value) } },
@@ -141,21 +192,18 @@ function draw(data) {
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
       el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['regioes', 'Regiões'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
-      el('div', {}, ...pick([[1, 'Hoje'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
-    ...(filters ? drawFilters(data.paths, chosen, (values) => { Object.assign(chosen, values); draw(data) }) : []),
-    ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
-      : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
-      : chosen.view === 'jornadas' && today() ? drawToday(usage, data.places?.data.aparelhos)
-      : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, now)
-      : chosen.view === 'regioes' ? drawRegions(usage, range, mapped(data.paths), data.places?.data.aparelhos)
-      : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
-      : chosen.view === 'anuncios' ? drawAds(data.app, data.ads, chosen.range, appNames, data.usage)
-      : chosen.view === 'acessorios' ? drawAccessories(usage, range, paths)
-      : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
-      : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
+      el('div', {}, today, el('button', { 'aria-pressed': String(from === yesterday && to === yesterday), on: { click: () => change({ from: yesterday, to: yesterday }) } }, 'Ontem'), ...others)),
+    el('div', { class: 'periodo' }, drawCalendar({ from: from || plusDays(last, 1 - range), to: to || last, last }, (start, end) => change({ from: start, to: end })),
+      el('div', { class: 'filtros', role: 'group', 'aria-label': 'Datas do período' },
+      // One date alone is one day. The other one then makes it longer.
+      date('De', from, (day) => ({ from: day, to: !to || from === to || to < day ? day : to })),
+      date('Até', to, (day) => ({ from: !from || from > day ? day : from, to: day })),
+      el('p', { class: 'nota' }, 'Toque em um dia ou arraste para o lado sobre vários. Para um período de mais de um mês, use De e Até.'))),
+    ...(filters ? drawFilters(data.paths, chosen, covered, change) : []),
+    ...body())
 }
 
-function ask(message) {
+function welcome(message) {
   panel.hidden = true
   document.getElementById('entrada').hidden = false
   notice.textContent = message
@@ -167,8 +215,9 @@ async function show(app = chosen.app) {
   try {
     const data = await load(app)
     // What one app has to filter by, another may not have.
-    if (app !== chosen.app) Object.assign(chosen, { day: '', use: '', payer: '', sessions: '' })
+    if (app !== chosen.app) Object.assign(chosen, { use: '', payer: '', sessions: '' })
     chosen.app = app
+    periods.clear()
     document.getElementById('entrada').hidden = true
     panel.hidden = false
     draw(data)
@@ -176,9 +225,9 @@ async function show(app = chosen.app) {
     if (error.status === 403) {
       await signOut(auth)
       // After the sign-out message, so this one stays.
-      setTimeout(() => ask('Esta conta não tem acesso aos números.'))
+      setTimeout(() => welcome('Esta conta não tem acesso aos números.'))
     } else if (panel.hidden) {
-      ask('Não deu para carregar os números. Tente de novo.')
+      welcome('Não deu para carregar os números. Tente de novo.')
     } else {
       panel.querySelector('[data-erro]').textContent = 'Não deu para atualizar. Tente de novo.'
     }
@@ -191,7 +240,7 @@ enter.addEventListener('click', async () => {
     if (auth.currentUser) await show()
     else await signInWithPopup(auth, new GoogleAuthProvider())
   } catch (error) {
-    ask(error.code === 'auth/popup-blocked'
+    welcome(error.code === 'auth/popup-blocked'
       ? 'O navegador bloqueou a janela do Google. Permita e tente de novo.'
       : 'O login não terminou. Tente de novo.')
   }
@@ -203,6 +252,6 @@ onAuthStateChanged(auth, (user) => {
     enter.hidden = true
     show()
   } else {
-    ask('Só para quem tem acesso.')
+    welcome('Só para quem tem acesso.')
   }
 })
