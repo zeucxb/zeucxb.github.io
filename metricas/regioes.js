@@ -1,5 +1,5 @@
 // Where the devices are, by state and by city, only as totals. The same for every app.
-import { bars, card, dayIn, el, number, periodName, table, tile } from '/metricas/comum.js'
+import { bars, card, chosenDates, dayIn, el, isToday, number, periodName, plusDays, table, tile } from '/metricas/comum.js'
 import { drawMap } from '/metricas/mapa.js'
 
 // Google writes the states of Brazil in English and without accents.
@@ -23,9 +23,15 @@ const place = (country, ...names) => [...names, country === 'BR' ? '' : /^[A-Z]{
 
 /** What each device did in the period, by day. The Analytics counts today as one of the days. */
 export function within(devices, range, { dias: days, fuso: timeZone }) {
-  // Two days back, today has surely not begun: it saves asking the day of each event.
-  const from = Date.now() - (range === 1 ? 2 : range) * 864e5
-  const inside = ([at]) => at >= from && (range > 1 || dayIn(at, timeZone) === days.at(-1))
+  const dates = chosenDates() || (isToday() && { from: days.at(-1), to: days.at(-1) })
+  // One day more on each side covers any time zone: it saves asking the day of most events.
+  const from = dates ? Date.parse(plusDays(dates.from, -1)) : Date.now() - range * 864e5
+  const to = dates ? Date.parse(plusDays(dates.to, 2)) : Infinity
+  const inside = ([at]) => {
+    if (at < from || at >= to || !dates) return at >= from && at < to
+    const day = dayIn(at, timeZone)
+    return day >= dates.from && day <= dates.to
+  }
   return devices.filter(({ pessoas }) => pessoas[range]).map((device) => ({
     ...device, people: device.pessoas[range], uso: device.uso.filter(inside), eventos: device.eventos.filter(inside)
   }))
@@ -35,7 +41,7 @@ export function within(devices, range, { dias: days, fuso: timeZone }) {
 export function drawRegions(saved, range, mapped, devices = []) {
   const regions = saved?.data.regioes?.[range]
   if (!regions) return [card('Regiões', '', el('p', { class: 'nota' }, 'Os números por região ainda não chegaram.'))]
-  const label = saved.data.rotulo || periodName(range, saved.data.dias.at(-1))
+  const label = saved.data.rotulo || periodName(saved.data.dias.at(-1))
   const { estados: states, cidades: cities, linhas: [allStates, allCities] } = regions
   const accessory = Boolean(saved.data.acessorio)
   const empty = () => el('p', { class: 'nota' }, 'Ninguém no período.')

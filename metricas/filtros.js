@@ -1,13 +1,13 @@
-// The filters by day, by use, by who pays and by how many sessions. The totals of the Analytics come already added up and cannot be split,
+// The filters by use, by who pays and by how many sessions. The totals of the Analytics come already added up and cannot be split,
 // so with a filter on, every view is added up here, from the journeys of each device. The same for every app.
-import { el } from '/metricas/comum.js'
+import { datesName, daysBetween, el, fullDay } from '/metricas/comum.js'
 import { countryCode } from '/metricas/jornadas.js'
 
 const size = 864e5
 const sales = ['purchase', 'in_app_purchase']
 const platforms = { IOS: 'iOS', ANDROID: 'Android' }
 export const free = 'Grátis'
-export const active = ({ day, use, payer, sessions }) => Boolean(day || use || payer || sessions)
+export const active = ({ use, payer, sessions }) => Boolean(use || payer || sessions)
 // How many sessions, in the whole copy: [least, most].
 const visits = {
   1: ['Só 1', 1, 1], '2+': ['2 ou mais', 2], '3+': ['3 ou mais', 3], '4+': ['4 ou mais', 4], '5+': ['5 ou mais', 5], '10+': ['10 ou mais', 10]
@@ -43,12 +43,20 @@ const count = (list, keyOf) => {
   return [...found].map(([key, total]) => [...JSON.parse(key), total]).sort((a, b) => b.at(-1) - a.at(-1))
 }
 
-/** [usage, paths, range, now], in the same shape the views already read, only with who passes the filters. */
+/** The first and the last day of the daily copy, or null without it. */
+export function copyDays(paths) {
+  if (!paths) return null
+  const { ate: to, usuarios: users } = paths.data
+  return { from: users.reduce((day, { eventos: [[at]] }) => dayOf(at) < day ? dayOf(at) : day, to), to }
+}
+
+/** chosen: with [from] and [to], those days; without them, the last [range] of the copy.
+ * [usage, paths, range, now], in the same shape the views already read, only with who passes the filters. */
 export function applyFilters(paths, chosen, currency = 'BRL') {
   const { data, updated } = paths
   const { acessorio: setup } = data
-  const end = startOf(chosen.day || data.ate) + size
-  const range = chosen.day ? 1 : chosen.range
+  const end = startOf(chosen.to || data.ate) + size
+  const range = chosen.from ? daysBetween(chosen.from, chosen.to) : chosen.range
   const start = end - range * size
   const everyone = data.usuarios.map((user) => ({ ...user, all: user.eventos, eventos: user.eventos.filter(([at]) => at >= start && at < end) }))
   const users = everyone.filter((user) => {
@@ -82,7 +90,7 @@ export function applyFilters(paths, chosen, currency = 'BRL') {
   const states = count(users, (user) => [code(user), user.estado || ''])
   const cities = count(users.filter((user) => user.cidade), (user) => [code(user), user.estado || '', user.cidade])
   const within = (test, [country, state]) => users.filter((user) => test(user) && code(user) === country && (user.estado || '') === state).length
-  const label = chosen.day ? 'Em ' + chosen.day.split('-').reverse().join('/') : `${range} dias até ${data.ate.split('-').reverse().join('/')}`
+  const label = !chosen.from ? `${range} dias até ${fullDay(data.ate)}` : datesName(chosen.from, chosen.to) + (chosen.to > data.ate ? `, com dados até ${fullDay(data.ate)}` : '')
   const usage = {
     rotulo: label, moeda: currency, dias: days, diario: daily, eventos: events, receita: null,
     periodos: { [range]: {
@@ -120,27 +128,24 @@ export function applyFilters(paths, chosen, currency = 'BRL') {
   }
 }
 
-/** The filters. What the app does not have yet stays there, off. */
-export function drawFilters(paths, chosen, change) {
+/** The filters. What the app does not have yet stays there, off. covered: whether the daily copy has any day of the period. */
+export function drawFilters(paths, chosen, covered, change) {
   const data = paths?.data
-  const first = data?.usuarios.reduce((day, { eventos: [[at]] }) => dayOf(at) < day ? dayOf(at) : day, data.ate)
-  // Today is not in the journeys yet, so there is nothing to split.
-  const today = chosen.range === 1 && !chosen.day
+  const copy = copyDays(paths)
+  const from = copy && fullDay(copy.from), to = copy && fullDay(copy.to)
   const select = (field, label, options, all = 'Todos') => el('label', {}, label, el('select', {
-    disabled: today || !options.length, title: !options.length ? 'Este app ainda não usa este filtro.' : today ? 'O dia de hoje ainda não dá para filtrar.' : null,
+    disabled: !covered || !options.length, title: !options.length ? 'Este app ainda não usa este filtro.' : covered ? null : 'Este período não dá para filtrar.',
     on: { change: (event) => change({ [field]: event.target.value }) }
   }, el('option', { value: '' }, all), ...options.map(([value, name]) => el('option', { value, selected: chosen[field] === value }, name))))
   return [
     el('div', { class: 'filtros', role: 'group', 'aria-label': 'Filtros' },
-      el('label', {}, 'Dia', el('input', { type: 'date', value: chosen.day, min: first, max: data?.ate, disabled: !data,
-        on: { change: (event) => { if (event.target.validity.valid) change({ day: event.target.value }) } } })),
       select('use', 'Uso', data?.acessorio ? [['com', 'Com acessório'], ['sem', 'Só sem acessório']] : []),
       select('payer', 'Quem paga', data?.tipos?.length ? [...data.tipos, ...new Set(data.usuarios.flatMap(({ deixou = [] }) => deixou.map(([kind]) => former + kind))), free].map((kind) => [kind, kind]) : []),
       select('sessions', 'Sessões', data ? Object.entries(visits).map(([value, [name]]) => [value, name]) : [], 'Todas'),
-      active(chosen) ? el('button', { on: { click: () => change({ day: '', use: '', payer: '', sessions: '' }) } }, 'Limpar filtros') : ''),
-    today && data ? el('p', { class: 'nota', role: 'status' }, 'O dia de hoje ainda não dá para filtrar por uso, por quem paga nem por sessões: isso vem na cópia diária, que chega amanhã.') : '',
-    active(chosen) ? el('p', { class: 'nota', role: 'status' }, `Com filtro, os números vêm da cópia diária, de ${first.split('-').reverse().join('/')} `
-      + `a ${data.ate.split('-').reverse().join('/')}: o dia de hoje ainda não está nela, e por isso podem diferir dos números sem filtro. Cada pessoa é uma instalação do app. `
+      active(chosen) ? el('button', { on: { click: () => change({ use: '', payer: '', sessions: '' }) } }, 'Limpar filtros') : ''),
+    data && !covered ? el('p', { class: 'nota', role: 'status' }, `Este período não dá para filtrar por uso, por quem paga nem por sessões: isso vem da cópia diária, que vai de ${from} a ${to}. Cada dia entra nela no dia seguinte.`) : '',
+    active(chosen) ? el('p', { class: 'nota', role: 'status' }, `Com filtro, os números vêm da cópia diária, de ${from} `
+      + `a ${to}: o dia de hoje ainda não está nela, e por isso podem diferir dos números sem filtro. Cada pessoa é uma instalação do app. `
       + 'Quem já pagou conta como pagante também no que fez antes.'
       + (chosen.sessions ? ' As sessões são as de todo esse tempo, não só as do período.' : '')) : ''
   ]

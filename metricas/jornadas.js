@@ -1,6 +1,6 @@
 // What each anonymous user did, in order. Copied from the daily Analytics export by the
 // private repository of Piano Cascade. Names and details come from outside: only as text.
-import { bars, card, el, number, periodName, sourceNames, table, tile } from '/metricas/comum.js'
+import { bars, card, dayIn, el, fullDay, isToday, number, periodName, sourceNames, table, tile } from '/metricas/comum.js'
 import { lastDays } from '/metricas/links.js'
 import { stateName, within } from '/metricas/regioes.js'
 import { eventName, todayNote } from '/metricas/uso.js'
@@ -234,28 +234,43 @@ export function summary(device, missing, people) {
   return box
 }
 
-/** The journeys only arrive tomorrow. Of today, the Analytics tells what each model of device did in each city. */
-export function drawToday(saved, devices = []) {
+/** One by model of device in each city, the most recent first. */
+function unnamed(title, devices, note = '') {
+  const lastOf = ({ eventos }) => Math.max(0, ...eventos.map(([at]) => at))
+  const sorted = [...devices].sort((a, b) => lastOf(b) - lastOf(a))
+  const list = el('div', { class: 'jornadas' })
+  const more = el('button', { on: { click: () => fill(list.childElementCount + page) } }, 'Ver mais')
+  const fill = (shown) => {
+    list.append(...sorted.slice(list.childElementCount, shown).map((device) => summary(device, device.people, device.people)))
+    more.hidden = sorted.length <= shown
+  }
+  fill(page)
+  return card(title, note + 'Um por modelo de aparelho em cada cidade: o Analytics não diz quem é quem, e dois iguais ficam somados. Quem usou em dois lugares aparece nos dois. Toque em um para ver a linha do tempo.',
+    sorted.length ? list : el('p', { class: 'nota' }, 'Ninguém.'), more)
+}
+
+const copied = ({ data: { ate, usuarios: users } }) => users.length
+  ? `que vai de ${fullDay(dayIn(Math.min(...users.map(({ eventos: [[at]] }) => at))))} a ${fullDay(ate)}. Cada dia entra nela no dia seguinte.` : 'que ainda não chegou.'
+
+/** Of days without journeys, today among them, the Analytics tells what each model of device did in each city. */
+export function drawWithoutJourneys(saved, range, devices = [], paths) {
   if (!saved) return [card('Jornadas', '', el('p', { class: 'nota' }, 'Os números do Analytics ainda não chegaram.'))]
   const { data } = saved
-  const { agora: [users, fresh], eventos: events } = data.periodos[1]
+  const { agora: [users, fresh], eventos: events } = data.periodos[range]
   // The same sale can come with two names, so the larger one counts.
   const people = (codes) => Math.max(0, ...events.filter(([code]) => codes.includes(code)).map(([, , count]) => count))
-  const lastOf = ({ eventos }) => Math.max(0, ...eventos.map(([at]) => at))
-  const here = within(devices, 1, data).sort((a, b) => lastOf(b) - lastOf(a))
   return [
-    todayNote(data),
-    el('section', { class: 'numeros', 'aria-label': periodName(1, data.dias.at(-1)) },
+    isToday() ? todayNote(data) : '',
+    el('section', { class: 'numeros', 'aria-label': periodName(data.dias.at(-1)) },
       tile('Usuários', users), tile('Novos usuários', fresh), tile('Viram a oferta', people(offers)),
       tile('Começaram a compra', people(starts)), tile('Compraram', people(sales))),
-    card('Quem usou hoje', 'Um por modelo de aparelho em cada cidade: o Analytics não diz quem é quem, e dois iguais ficam somados. Quem usou em dois lugares aparece nos dois. Toque em um para ver a linha do tempo.',
-      here.length ? el('div', { class: 'jornadas' }, ...here.map((device) => summary(device, device.people, device.people)))
-        : el('p', { class: 'nota' }, 'Ninguém ainda.')),
-    el('p', { class: 'nota' }, 'O funil, os canais, o ranking e a jornada de cada pessoa usam a cópia diária, e o dia de hoje só entra nela amanhã.')
+    unnamed('Quem usou', within(devices, range, data)),
+    el('p', { class: 'nota' }, 'O funil, os canais, o ranking e a jornada de cada pessoa usam a cópia diária, ' + (paths ? copied(paths) : 'que ainda não chegou.'))
   ]
 }
 
-export function drawJourneys(app, saved, range, days, now = Date.now()) {
+/** waiting: the devices of the days chosen that are not in the daily copy yet. */
+export function drawJourneys(app, saved, range, days, now = Date.now(), waiting = []) {
   if (!saved) {
     return [card('Jornadas', '', el('p', { class: 'nota' }, 'As jornadas deste app ainda não chegaram. '
       + 'O Google Analytics manda os eventos uma vez por dia, a partir do dia em que a exportação foi ligada.'))]
@@ -285,7 +300,7 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
   const late = now - Date.parse(data.ate + 'T00:00:00-03:00') > 4 * 864e5
   return [
     late ? el('p', { class: 'alerta', role: 'status' }, 'O Google Analytics não manda dias novos há algum tempo. Confira a exportação para o BigQuery.') : '',
-    el('section', { class: 'numeros', 'aria-label': data.rotulo || `Últimos ${range} dias` },
+    el('section', { class: 'numeros', 'aria-label': data.rotulo || periodName() },
       tile('Usuários', users.length), tile('Viram a oferta', count((user) => did(user, offers))),
       tile('Começaram a compra', count((user) => did(user, starts))), tile('Compraram', count((user) => did(user, sales)))),
     funnel(app, users, days, range, now),
@@ -295,6 +310,7 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
     ranking(users),
     failures((data.falhas || []).filter(([at]) => now - at < range * 864e5), new Set(users.map((user) => user.id))),
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
+    waiting.length ? unnamed('Ainda sem jornada', waiting, `O que houve depois de ${fullDay(data.ate)}, fora dos números acima. `) : '',
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
       + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. A cidade vem do endereço de internet e pode errar. '
       + 'Uma sessão é cada vez que o app é aberto, ou retomado depois de 30 minutos parado. '

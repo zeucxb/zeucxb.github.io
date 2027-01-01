@@ -23,8 +23,47 @@ export const sourceNames = {
 
 export const shortDay = (day) => day.slice(8) + '/' + day.slice(5, 7)
 
+const DAY = 864e5
+export const fullDay = (day) => day.split('-').reverse().join('/')
+export const plusDays = (day, count) => new Date(Date.parse(day) + count * DAY).toISOString().slice(0, 10)
+export const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1
+
+// What every view shows: the last [size] days or, when there is [from], the days chosen in the calendar.
+let period = { size: 7 }
+export const setPeriod = (chosen) => { period = chosen }
+/** { size, from, to }, or null when it is one of the ready ones. */
+export const chosenDates = () => period.from ? period : null
+export const isToday = () => period.size === 1 && !period.from
+export const datesName = (from, to) => from === to ? fullDay(from) : `${fullDay(from)} a ${fullDay(to)}`
+
 /** How to call the period. Today comes with its date, [day], when who copied it may be behind. */
-export const periodName = (range, day) => range === 1 ? 'Hoje' + (day ? ', ' + shortDay(day) : '') : `Últimos ${range} dias`
+export const periodName = (day) => period.from ? datesName(period.from, period.to)
+  : period.size === 1 ? 'Hoje' + (day ? ', ' + shortDay(day) : '') : `Últimos ${period.size} dias`
+
+/** The same, in the middle of a sentence. */
+export const inPeriod = () => period.from ? (period.size === 1 ? 'em ' : 'de ') + datesName(period.from, period.to)
+  : period.size === 1 ? 'hoje' : `nos últimos ${period.size} dias`
+
+/** Against the period before, of the same size. */
+export function change(now, before, format = number) {
+  // Today is not over yet: a percentage against a whole day would mislead.
+  if (isToday()) return `ontem, o dia todo: ${format.format(before)}`
+  if (!before) return ''
+  const percent = Math.round((now / before - 1) * 100)
+  return `${percent > 0 ? '+' : ''}${number.format(percent)}% contra ${period.size === 1 ? 'o dia anterior' : `os ${period.size} dias anteriores`}`
+}
+
+/** The numbers by day of a copy, [names], from the period before to the last day chosen. A day out of the copy is zero. */
+export function untilChosen(data, names) {
+  if (!period.from) return data
+  const days = Array.from({ length: 2 * period.size }, (_, i) => plusDays(period.to, i + 1 - 2 * period.size))
+  const place = new Map(data.dias.map((day, i) => [day, i]))
+  return { ...data, dias: days, ...Object.fromEntries(names.map((name) => [name, days.map((day) => data[name][place.get(day)] || 0)])) }
+}
+
+/** When the days chosen begin before the copy. */
+export const beforeCopy = (first) => period.from && period.from < first
+  ? el('p', { class: 'nota' }, `Estes números só existem a partir de ${fullDay(first)}: antes disso, ficam em zero.`) : ''
 
 /** The day of a moment there, like 2027-01-31. */
 export const dayIn = (at, timeZone = 'America/Sao_Paulo') => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)

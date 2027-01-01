@@ -1,5 +1,5 @@
 // The AdMob numbers, copied to Firestore every hour by the private repository of Piano Cascade.
-import { card, daily, el, number, periodName, table, tile } from '/metricas/comum.js'
+import { beforeCopy, card, change, daily, el, inPeriod, number, periodName, table, tile, untilChosen } from '/metricas/comum.js'
 
 const blue = 'var(--series-1)'
 const systems = { iOS: 'iPhone', Android: 'Android' }
@@ -25,44 +25,40 @@ export function totals(units, range, skip = 0) {
   return result
 }
 
-function change(now, before, range, format) {
-  // Today is not over yet: a percentage against a whole day would mislead.
-  if (range === 1) return `ontem, o dia todo: ${format.format(before)}`
-  if (!before) return ''
-  const difference = Math.round((now / before - 1) * 100)
-  return `${difference > 0 ? '+' : ''}${number.format(difference)}% contra os ${range} dias anteriores`
-}
-
 /** ads: { app: what was saved for it, or null }. */
 export function drawAds(app, ads, range, appNames, usage) {
   const saved = ads[app]
   if (!saved) {
     return [card('Anúncios', '', el('p', { class: 'nota' }, 'Os números do AdMob ainda não chegaram. Falta autorizar a leitura com a conta do AdMob.'))]
   }
-  const { data, updated } = saved
+  const { updated } = saved
+  const chosen = (data) => ({ ...untilChosen(data, []), blocos: data.blocos.map((unit) => untilChosen({ ...unit, dias: data.dias }, fields)) })
+  const data = chosen(saved.data)
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: data.moeda })
   const row = (name, found) => [name, money.format(found.receita), found.impressoes, found.cliques,
     found.ecpm == null ? '—' : money.format(found.ecpm), found.pedidos]
   const head = ['Receita', 'Impressões', 'Cliques', 'eCPM', 'Pedidos']
   const now = totals(data.blocos, range), before = totals(data.blocos, range, range)
   const start = data.dias.length - range
-  const period = range === 1 ? 'hoje' : `nos últimos ${range} dias`
+  const period = inPeriod()
   const points = (field) => data.dias.slice(-range).map((day, i) => ({ day, values: [sum(data.blocos.map((unit) => unit[field][start + i]))] }))
   const units = data.blocos.map((unit) => ({ unit, found: totals([unit], range) }))
     .filter(({ found }) => fields.some((field) => found[field]))
     .sort((a, b) => b.found.receita - a.found.receita || b.found.impressoes - a.found.impressoes)
-  const everyApp = Object.entries(ads).filter(([, other]) => other)
+  const everyApp = Object.entries(ads).filter(([, other]) => other).map(([name, other]) => [name, chosen(other.data)])
   const stores = everyApp.flatMap(([name, other]) => ['Android', 'iOS'].map((system) => row(
-    `${appNames[name] || name} · ${systems[system]}`, totals(other.data.blocos.filter((unit) => unit.plataforma === system), range))))
-  const all = totals(everyApp.flatMap(([, other]) => other.data.blocos), range)
-  const seen = sum((usage?.data.receita?.ad_impression || []).slice(-range))
+    `${appNames[name] || name} · ${systems[system]}`, totals(other.blocos.filter((unit) => unit.plataforma === system), range))))
+  const all = totals(everyApp.flatMap(([, other]) => other.blocos), range)
+  const counted = usage && untilChosen({ dias: usage.data.dias, ad_impression: usage.data.receita?.ad_impression || [] }, ['ad_impression'])
+  const seen = sum((counted?.ad_impression || []).slice(-range))
   return [
     // GitHub skips most of the hours of this copy.
     Date.now() - updated > 12 * 36e5
       ? el('p', { class: 'alerta', role: 'status' }, 'A cópia do AdMob está atrasada. Os números abaixo podem estar velhos.') : '',
-    el('section', { class: 'numeros', 'aria-label': periodName(range, data.dias.at(-1)) },
-      tile('Receita estimada', money.format(now.receita), change(now.receita, before.receita, range, money)),
-      tile('Impressões', now.impressoes, change(now.impressoes, before.impressoes, range, number)),
+    beforeCopy(saved.data.dias[0]),
+    el('section', { class: 'numeros', 'aria-label': periodName(data.dias.at(-1)) },
+      tile('Receita estimada', money.format(now.receita), change(now.receita, before.receita, money)),
+      tile('Impressões', now.impressoes, change(now.impressoes, before.impressoes)),
       tile('Cliques', now.cliques, now.impressoes ? percent.format(now.cliques / now.impressoes) + ' das impressões' : ''),
       tile('eCPM', now.ecpm == null ? '—' : money.format(now.ecpm), 'receita por mil impressões')),
     // The numbers above already say it when it is one day.
