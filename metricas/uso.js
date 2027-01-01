@@ -34,6 +34,7 @@ const eventNames = {
   review_check: 'Checagem do pedido de avaliação', review_requested: 'Avaliação pedida', review_unavailable: 'Avaliação indisponível',
   ad_skipped: 'Anúncio pulado pela avaliação', feedback_shown: 'Pergunta de opinião exibida', feedback_closed: 'Pergunta de opinião fechada',
   feedback_sent: 'Opinião enviada', feedback_failed: 'Opinião não enviada',
+  midi_connected: 'Teclado conectado', midi_disconnected: 'Teclado desconectado', chords_played: 'Acordes tocados',
   // Calculadora
   simulate: 'Simulação', simulate_investment: 'Simulação de investimento',
   investment_type_changed: 'Tipo de investimento alterado', tax_type_changed: 'Tipo de taxa alterado', rate_alert_opened: 'Alerta de taxa aberto',

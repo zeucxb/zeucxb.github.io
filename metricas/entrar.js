@@ -10,6 +10,7 @@ import { drawReports } from '/metricas/denuncias.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
+import { drawKeyboard } from '/metricas/teclado.js'
 import { drawUsage } from '/metricas/uso.js'
 
 const auth = getAuth(initializeApp({
@@ -28,7 +29,8 @@ const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora R
 const modules = {
   assinaturas: { name: 'Assinaturas', apps: ['piano-cascade'] },
   opinioes: { name: 'Opiniões', apps: ['piano-cascade', 'teste'] },
-  denuncias: { name: 'Denúncias', apps: ['piano-cascade'] }
+  denuncias: { name: 'Denúncias', apps: ['piano-cascade'] },
+  teclado: { name: 'Teclado', apps: ['piano-cascade'] }
 }
 const uses = (view, app) => !modules[view] || modules[view].apps.includes(app)
 const chosen = { view: 'uso', app: 'piano-cascade', range: 7 }
@@ -119,6 +121,7 @@ function draw(data) {
       : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
+      : chosen.view === 'teclado' ? drawKeyboard(data.usage, chosen.range)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
       : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
 }
