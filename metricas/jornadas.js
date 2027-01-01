@@ -1,12 +1,15 @@
 // What each anonymous user did, in order. Copied from the daily Analytics export by the
 // private repository of Piano Cascade. Names and details come from outside: only as text.
-import { bars, card, el, number, sourceNames, table, tile } from '/metricas/comum.js'
+import { bars, card, el, number, periodName, sourceNames, table, tile } from '/metricas/comum.js'
 import { lastDays } from '/metricas/links.js'
-import { eventName } from '/metricas/uso.js'
+import { stateName, within } from '/metricas/regioes.js'
+import { eventName, todayNote } from '/metricas/uso.js'
 
 const zone = { timeZone: 'America/Sao_Paulo' }
 const dayOf = new Intl.DateTimeFormat('pt-BR', { ...zone, weekday: 'short', day: '2-digit', month: '2-digit' })
 const hourOf = new Intl.DateTimeFormat('pt-BR', { ...zone, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const minuteOf = new Intl.DateTimeFormat('pt-BR', { ...zone, hour: '2-digit', minute: '2-digit' })
+const dateOf = new Intl.DateTimeFormat('pt-BR', { ...zone, day: '2-digit', month: '2-digit' })
 const momentOf = new Intl.DateTimeFormat('pt-BR', { ...zone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const systems = { IOS: 'iPhone ou iPad', ANDROID: 'Android' }
 const offers = ['full_version_offer_shown', 'remove_ads_offer_shown']
@@ -39,14 +42,18 @@ const filters = {
 
 let countryCodes
 /** The export brings the country in English. */
-function country(name) {
-  if (!name) return 'País não identificado'
+export function countryCode(name) {
   if (!countryCodes) {
     const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
     const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
     countryCodes = new Map(letters.flatMap((a) => letters.map((b) => [english.of(a + b), a + b])))
   }
-  const code = countryCodes.get(name)
+  return countryCodes.get(name)
+}
+
+function country(name) {
+  if (!name) return 'País não identificado'
+  const code = countryCode(name)
   return code ? new Intl.DisplayNames('pt-BR', { type: 'region' }).of(code) : name
 }
 
@@ -61,11 +68,11 @@ export function channel({ origem: [source, medium, campaign] = [], plataforma })
 }
 
 /** Of who arrived in the period, how many did each thing, in any order. */
-function funnel(app, users, days, range) {
+function funnel(app, users, days, range, now) {
   const fresh = users.filter((user) => did(user, ['first_open']))
   const steps = [...(uses[app] || []), ['Viram a oferta', offers], ['Começaram a compra', starts], ['Compraram', sales]]
   const percent = (count) => fresh.length ? ` (${Math.round(count / fresh.length * 100)}%)` : ''
-  const clicks = lastDays(days, range).reduce((all, { values }) => all + values[1], 0)
+  const clicks = lastDays(days, range, now).reduce((all, { values }) => all + values[1], 0)
   return card('Funil de quem chegou no período', 'Quantos usuários novos fizeram cada coisa, em qualquer ordem. '
     + 'As pessoas no link não são as mesmas: muitos não instalam, e outros chegam direto pela loja.',
   bars([['Pessoas no link da loja', clicks], ['Abriram o app pela primeira vez', fresh.length], ...steps.map(([name, codes]) => {
@@ -115,32 +122,137 @@ export function steps(events) {
 
 export const stoppedAt = (events) => (events.findLast(([, code]) => !automatic.includes(code)) || events.at(-1))[1]
 
-function line(events) {
+/**
+ * [name, details] of a step. Firebase records a screen by itself when the app opens, without its name,
+ * and marks it with "entrances".
+ */
+export function named({ code, details: { entrances, ...details } }) {
+  return [code === 'screen_view' && entrances && !details.tela ? 'Abertura' : eventName(code), details]
+}
+
+/** Without a name and out of the opening, a screen tells nothing: it stays out of the timeline. */
+export const tells = ([, code, details = {}]) => code !== 'screen_view' || Boolean(details.tela || details.entrances)
+
+// Stays as chosen from one journey to the next.
+let newestFirst = false
+
+/** clock: how to write the time, which the Analytics only tells to the minute. */
+function line(events, clock = hourOf) {
   const days = new Map()
-  for (const step of steps(events)) {
+  const all = steps(events.filter(tells))
+  for (const step of newestFirst ? all.reverse() : all) {
     const day = dayOf.format(step.at)
     days.set(day, [...(days.get(day) || []), step])
   }
+  if (!days.size) return [el('p', { class: 'nota' }, 'Só telas sem nome no período.')]
   return [...days].map(([day, list]) => el('section', {}, el('h3', {}, day), el('ol', { class: 'linha' }, ...list.map((step) => {
-    const details = Object.entries(step.details).map(([name, value]) => `${name}: ${value}`).join(' · ')
+    const [name, found] = named(step)
+    const details = Object.entries(found).map(([detail, value]) => `${detail}: ${value}`).join(' · ')
     return el('li', { class: step.code === 'session_start' ? 'abriu' : crashes.includes(step.code) ? 'falhou' : sales.includes(step.code) ? 'comprou' : false },
-      el('time', {}, hourOf.format(step.at)),
-      el('div', {}, eventName(step.code), step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
+      el('time', {}, clock.format(step.at)),
+      el('div', {}, name, step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
   }))))
 }
 
-function journey(user) {
-  const last = user.events.at(-1)[0]
-  const box = el('details', { class: 'jornada' }, el('summary', {},
-    el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
-    el('span', {}, [country(user.pais), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
-    el('span', {}, 'Veio de: ' + channel(user)),
-    el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)))
+/** What goes beside the place: who pays, who no longer does and who already used the accessory. */
+const kindsOf = (user) => [...(user.tipos || []), ...(user.deixou || []).map(([kind, at]) => `Ex-${kind} desde ${dateOf.format(at)}`),
+  user.comAcessorio && 'Com acessório']
+
+/** One line that opens the timeline of the events. */
+function opening(events, lines, clock) {
+  const box = el('details', { class: 'jornada' }, el('summary', {}, ...lines))
   // Drawn only when opened: there can be thousands of lines.
   box.addEventListener('toggle', () => {
-    if (box.open && box.children.length === 1) box.append(...line(user.events))
+    if (!box.open) return
+    const order = el('select', { 'aria-label': 'Ordem dos eventos', on: { change: (event) => { newestFirst = event.target.value === 'novos'; fill() } } },
+      el('option', { value: 'antigos' }, 'Mais antigos primeiro'), el('option', { value: 'novos', selected: newestFirst }, 'Mais recentes primeiro'))
+    const body = el('div')
+    const fill = () => body.replaceChildren(...line(events, clock))
+    fill()
+    box.replaceChildren(box.firstElementChild, el('div', { class: 'ordem' }, order), body)
   })
   return box
+}
+
+const sessionsIn = (count) => `${number.format(count)} ${count === 1 ? 'sessão' : 'sessões'}`
+
+/** All of the copy and, when they are not the same, how many of them are in the period. */
+function visits({ sessoes: all, events }) {
+  if (!all) return 'Nenhuma sessão na cópia'
+  const here = events.filter(([, code]) => code === 'session_start').length
+  return sessionsIn(all) + (here < all ? `, ${here ? number.format(here) : 'nenhuma'} no período` : '')
+}
+
+/** position: the place in the ranking, when it is there. */
+export function journey(user, position) {
+  const last = user.events.at(-1)[0]
+  return opening(user.events, [
+    el('b', {}, (position ? position + 'º · ' : '') + ([user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado')),
+    el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...kindsOf(user), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
+    el('span', {}, el('strong', {}, visits(user)), ' · Veio de: ' + channel(user)),
+    el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)])
+}
+
+/** Who came back the most. The same number of sessions is the same place, the most recent first. */
+function ranking(users) {
+  const back = users.filter(({ sessoes }) => sessoes > 1).sort((a, b) => b.sessoes - a.sessoes)
+  const lines = back.map((user) => [user, back.findIndex(({ sessoes }) => sessoes === user.sessoes) + 1])
+  const list = el('div', { class: 'jornadas' })
+  const more = el('button', { on: { click: () => fill(list.childElementCount + page) } }, 'Ver mais')
+  const fill = (shown) => {
+    list.append(...lines.slice(list.childElementCount, shown).map(([user, position]) => journey(user, position)))
+    more.hidden = lines.length <= shown
+  }
+  fill(10)
+  return card('Quem tem mais sessões', 'De quem usou no período, com as sessões de toda a cópia, de até 60 dias. Entra quem usou 2 vezes ou mais. Toque em um para ver a linha do tempo.',
+    lines.length ? list : el('p', { class: 'nota' }, 'Ninguém com mais de uma sessão.'), more)
+}
+
+const duration = (seconds) => seconds < 60 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min`
+  : `${Math.floor(seconds / 3600)} h ${Math.round(seconds % 3600 / 60)} min`
+
+/**
+ * What the Analytics tells of one model of device in one city, while its journey is not there.
+ * missing: how many of them have no journey; people: all of them.
+ */
+export function summary(device, missing, people) {
+  const { lugar: [code, state, city], eventos: events } = device
+  const sessions = events.reduce((all, [, name, times]) => name === 'session_start' ? all + times : all, 0)
+  const used = device.uso.reduce((all, [, seconds]) => all + seconds, 0)
+  const last = Math.max(...device.uso.map(([at]) => at), ...events.map(([at]) => at))
+  const from = [...new Set(device.origens.map((origem) => channel({ origem, plataforma: device.plataforma })))]
+  const box = opening(events.flatMap(([at, name, times]) => Array(Math.min(times, 999)).fill([at, name])), [
+    el('b', {}, device.nome || systems[device.plataforma] || 'Aparelho não identificado'),
+    el('span', {}, [[city, stateName(code, state), code && new Intl.DisplayNames('pt-BR', { type: 'region' }).of(code)].filter(Boolean).join(', '),
+      device.versao && 'versão ' + device.versao, 'só no Analytics'].filter(Boolean).join(' · ')),
+    people > 1 ? el('span', {}, people > missing ? `${number.format(people)} aparelhos iguais aqui, somados: ${number.format(people - missing)} já com jornada`
+      : `${number.format(people)} aparelhos iguais aqui, somados`) : '',
+    el('span', {}, 'Veio de: ' + (from.join(' ou ') || channel(device))),
+    el('span', {}, [sessions && sessionsIn(sessions), used && duration(used) + ' de uso',
+      Number.isFinite(last) && 'visto em ' + dateOf.format(last)].filter(Boolean).join(' · '))], minuteOf)
+  box.classList.add('resumo')
+  return box
+}
+
+/** The journeys only arrive tomorrow. Of today, the Analytics tells what each model of device did in each city. */
+export function drawToday(saved, devices = []) {
+  if (!saved) return [card('Jornadas', '', el('p', { class: 'nota' }, 'Os números do Analytics ainda não chegaram.'))]
+  const { data } = saved
+  const { agora: [users, fresh], eventos: events } = data.periodos[1]
+  // The same sale can come with two names, so the larger one counts.
+  const people = (codes) => Math.max(0, ...events.filter(([code]) => codes.includes(code)).map(([, , count]) => count))
+  const lastOf = ({ eventos }) => Math.max(0, ...eventos.map(([at]) => at))
+  const here = within(devices, 1, data).sort((a, b) => lastOf(b) - lastOf(a))
+  return [
+    todayNote(data),
+    el('section', { class: 'numeros', 'aria-label': periodName(1, data.dias.at(-1)) },
+      tile('Usuários', users), tile('Novos usuários', fresh), tile('Viram a oferta', people(offers)),
+      tile('Começaram a compra', people(starts)), tile('Compraram', people(sales))),
+    card('Quem usou hoje', 'Um por modelo de aparelho em cada cidade: o Analytics não diz quem é quem, e dois iguais ficam somados. Quem usou em dois lugares aparece nos dois. Toque em um para ver a linha do tempo.',
+      here.length ? el('div', { class: 'jornadas' }, ...here.map((device) => summary(device, device.people, device.people)))
+        : el('p', { class: 'nota' }, 'Ninguém ainda.')),
+    el('p', { class: 'nota' }, 'O funil, os canais, o ranking e a jornada de cada pessoa usam a cópia diária, e o dia de hoje só entra nela amanhã.')
+  ]
 }
 
 export function drawJourneys(app, saved, range, days, now = Date.now()) {
@@ -163,7 +275,7 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
   const fill = () => {
     const found = users.filter(filters[chosen.filter][1])
     result.textContent = `${number.format(found.length)} de ${number.format(users.length)} usuários. Toque em um para ver a linha do tempo.`
-    list.replaceChildren(...found.slice(0, chosen.shown).map(journey))
+    list.replaceChildren(...found.slice(0, chosen.shown).map((user) => journey(user)))
     more.hidden = found.length <= chosen.shown
   }
   const picker = el('select', { 'aria-label': 'Quem mostrar', on: { change: (event) => { chosen.filter = event.target.value; chosen.shown = page; fill() } } },
@@ -173,17 +285,19 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
   const late = now - Date.parse(data.ate + 'T00:00:00-03:00') > 4 * 864e5
   return [
     late ? el('p', { class: 'alerta', role: 'status' }, 'O Google Analytics não manda dias novos há algum tempo. Confira a exportação para o BigQuery.') : '',
-    el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
+    el('section', { class: 'numeros', 'aria-label': data.rotulo || `Últimos ${range} dias` },
       tile('Usuários', users.length), tile('Viram a oferta', count((user) => did(user, offers))),
       tile('Começaram a compra', count((user) => did(user, starts))), tile('Compraram', count((user) => did(user, sales)))),
-    funnel(app, users, days, range),
+    funnel(app, users, days, range, now),
     channels(app, users),
     card('Onde pararam', 'A última coisa que cada usuário fez no período',
       bars([...stops].sort((a, b) => b[1] - a[1]).slice(0, 10))),
+    ranking(users),
     failures((data.falhas || []).filter(([at]) => now - at < range * 864e5), new Set(users.map((user) => user.id))),
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
-      + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. '
+      + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. A cidade vem do endereço de internet e pode errar. '
+      + 'Uma sessão é cada vez que o app é aberto, ou retomado depois de 30 minutos parado. '
       + `Testes fora daqui: ${number.format(data.testes)}.`
       + (data.cortados ? ` Os ${number.format(data.cortados)} usuários vistos há mais tempo não couberam na cópia.` : ''))
   ]

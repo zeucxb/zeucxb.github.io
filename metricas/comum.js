@@ -4,7 +4,7 @@ export const number = new Intl.NumberFormat('pt-BR')
 
 export function el(tag, options = {}, ...children) {
   const { on = {}, ...attributes } = options
-  const svg = ['svg', 'g', 'path', 'line', 'text', 'rect', 'circle'].includes(tag)
+  const svg = ['svg', 'g', 'path', 'line', 'text', 'rect', 'circle', 'title'].includes(tag)
   const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag)
   for (const [name, value] of Object.entries(attributes)) {
     if (value !== false && value != null) node.setAttribute(name, value === true ? '' : value)
@@ -22,6 +22,12 @@ export const sourceNames = {
 }
 
 export const shortDay = (day) => day.slice(8) + '/' + day.slice(5, 7)
+
+/** How to call the period. Today comes with its date, [day], when who copied it may be behind. */
+export const periodName = (range, day) => range === 1 ? 'Hoje' + (day ? ', ' + shortDay(day) : '') : `Últimos ${range} dias`
+
+/** The day of a moment there, like 2027-01-31. */
+export const dayIn = (at, timeZone = 'America/Sao_Paulo') => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 
 /** The top of the axis and its step. Money can have steps smaller than one. */
 function scale(top, whole) {
@@ -98,8 +104,11 @@ function plot(box, points, series, label, money) {
   box.replaceChildren(svg, tip)
 }
 
-/** Chart by day with its legend and its table. It follows the width of the page. */
+/** Chart by day with its legend and its table. It follows the width of the page. One day alone is only its numbers. */
 export function daily(points, series, label, money) {
+  if (points.length === 1) {
+    return el('div', { class: 'numeros' }, ...series.map(([name], k) => tile(name, money ? money.format(points[0].values[k]) : points[0].values[k])))
+  }
   const box = el('div', { class: 'grafico' })
   let seen = 0
   new ResizeObserver(() => {
@@ -131,6 +140,9 @@ export function table(head, rows) {
 export const card = (title, note, ...content) => el('section', { class: 'cartao' },
   el('h2', {}, title), note ? el('p', { class: 'nota' }, note) : '', ...content)
 
+
+/** What a module shows in an app that does not have it yet. Every module is there for every app. */
+export const unused = (title) => [card(title, '', el('p', { class: 'nota' }, 'Este app ainda não usa este módulo.'))]
 
 export const tile = (name, value, note) => el('div', { class: 'numero' },
   el('span', {}, name), el('b', {}, typeof value === 'number' ? number.format(value) : value), note ? el('small', {}, note) : '')

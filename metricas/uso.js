@@ -1,6 +1,6 @@
 // The Google Analytics numbers, copied to Firestore every hour by the private repository
 // of Piano Cascade. Events without a name here still show, with their code.
-import { bars, card, daily, el, number, table, tile } from '/metricas/comum.js'
+import { bars, card, daily, el, number, periodName, table, tile } from '/metricas/comum.js'
 
 const eventNames = {
   // Automatic, from Google
@@ -34,6 +34,7 @@ const eventNames = {
   review_check: 'Checagem do pedido de avaliação', review_requested: 'Avaliação pedida', review_unavailable: 'Avaliação indisponível',
   ad_skipped: 'Anúncio pulado pela avaliação', feedback_shown: 'Pergunta de opinião exibida', feedback_closed: 'Pergunta de opinião fechada',
   feedback_sent: 'Opinião enviada', feedback_failed: 'Opinião não enviada',
+  midi_connected: 'Teclado conectado', midi_disconnected: 'Teclado desconectado', chords_played: 'Acordes tocados',
   // Calculadora
   simulate: 'Simulação', simulate_investment: 'Simulação de investimento',
   investment_type_changed: 'Tipo de investimento alterado', tax_type_changed: 'Tipo de taxa alterado', rate_alert_opened: 'Alerta de taxa aberto',
@@ -85,14 +86,20 @@ function countries(rows) {
 }
 
 function change(now, before, range) {
+  // Today is not over yet: a percentage against a whole day would mislead.
+  if (range === 1) return `ontem, o dia todo: ${number.format(before)}`
   if (!before) return ''
   const percent = Math.round((now / before - 1) * 100)
   return `${percent > 0 ? '+' : ''}${number.format(percent)}% contra os ${range} dias anteriores`
 }
 
-function eventsCard(app, data, period, points) {
+function eventsCard(app, data, period, points, range) {
   const events = period.eventos
   if (!events.length) return card('Eventos', '', el('p', { class: 'nota' }, 'Nenhum evento no período.'))
+  const list = el('div', { class: 'eventos' }, table(['Evento', 'Vezes', 'Usuários'], events.map(([code, times, people]) => [
+    el('span', {}, eventName(code), eventName(code) === code ? '' : el('small', {}, code)), times, people])))
+  // The chart of one day would only repeat the table.
+  if (range === 1) return card('Eventos', '', list)
   const codes = events.map(([code]) => code)
   const first = codes.includes(chosenEvent[app]) ? chosenEvent[app] : codes[0]
   const chart = el('div')
@@ -104,18 +111,24 @@ function eventsCard(app, data, period, points) {
     ...codes.map((code) => el('option', { value: code, selected: code === first }, eventName(code))))
   show(first)
   return el('section', { class: 'cartao' },
-    el('div', { class: 'titulo' }, el('h2', {}, 'Eventos'), picker), chart,
-    el('div', { class: 'eventos' }, table(['Evento', 'Vezes', 'Usuários'], events.map(([code, times, people]) => [
-      el('span', {}, eventName(code), eventName(code) === code ? '' : el('small', {}, code)), times, people]))))
+    el('div', { class: 'titulo' }, el('h2', {}, 'Eventos'), picker), chart, list)
 }
 
 function testsCard(tests, range) {
   if (!tests) return ''
-  return card('Testes fora dos números', `O que cada regra tirou nos últimos ${range} dias. O Google Analytics continua com tudo.`,
+  return card('Testes fora dos números', `O que cada regra tirou ${range === 1 ? 'hoje' : `nos últimos ${range} dias`}. O Google Analytics continua com tudo.`,
     el('div', { class: 'eventos' }, table(['Regra', 'Usuários', 'Eventos'],
       tests.map(([rule, people, events]) => [Object.hasOwn(testRules, rule) ? testRules[rule] : rule, people, events]))),
     el('p', { class: 'nota' }, 'Ainda contam: o seu próprio celular com a versão da loja e as compras com conta de teste do Google Play, '
       + 'que o Analytics não separa.'))
+}
+
+/** Which day is today for the Analytics, which may begin it at another hour, and how far it goes. */
+export function todayNote({ dias: days, fuso: timeZone }) {
+  const hourIn = (zone) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(Date.now()))
+  const begins = timeZone ? (hourIn('America/Sao_Paulo') - hourIn(timeZone) + 24) % 24 : 0
+  return el('p', { class: 'nota' }, `${periodName(1, days.at(-1))}. O Analytics leva algumas horas para mostrar o que acontece, então estes números ainda sobem.`
+    + (begins ? ` Nele, o dia deste app começa às ${begins}h de Brasília.` : ''))
 }
 
 export function drawUsage(app, saved, range) {
@@ -135,28 +148,32 @@ export function drawUsage(app, saved, range) {
   const [users, fresh, sessions] = period.agora
   const [oldUsers, oldFresh, oldSessions] = period.antes
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: data.moeda })
-  const late = Date.now() - updated > 4 * 36e5
+  // With a filter, there is no period before.
+  const compare = (now, before) => data.rotulo ? '' : change(now, before, range)
+  const late = !data.rotulo && Date.now() - updated > 4 * 36e5
   return [
     late ? el('p', { class: 'alerta', role: 'status' }, 'A cópia do Analytics está atrasada. Os números abaixo podem estar velhos.') : '',
-    el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
-      tile('Usuários', users, change(users, oldUsers, range)),
-      tile('Novos usuários', fresh, change(fresh, oldFresh, range)),
-      tile('Aberturas', sessions, change(sessions, oldSessions, range)),
-      tile('Compras', times.purchase), tile('Receita', money.format(sales(data.receita)))),
-    el('div', { class: 'dupla' },
+    range === 1 && !data.rotulo ? todayNote(data) : '',
+    el('section', { class: 'numeros', 'aria-label': data.rotulo || periodName(range, data.dias.at(-1)) },
+      tile('Usuários', users, compare(users, oldUsers)),
+      tile('Novos usuários', fresh, compare(fresh, oldFresh)),
+      tile('Aberturas', sessions, compare(sessions, oldSessions)),
+      tile('Compras', times.purchase), tile('Receita', data.receita ? money.format(sales(data.receita)) : '—', data.receita ? '' : 'não dá para separar por filtro')),
+    // The numbers above already say it when it is one day.
+    range === 1 ? '' : el('div', { class: 'dupla' },
       card('Usuários por dia', '', daily(points([data.diario.usuarios, data.diario.novos]), [['Usuários', blue], ['Novos', orange]], 'Usuários por dia')),
       card('Aberturas por dia', '', daily(points([data.diario.sessoes]), [['Aberturas', blue]], 'Aberturas por dia'))),
     el('div', { class: 'dupla' },
       card('Caminho da compra', 'Quantas vezes cada passo aconteceu', steps(purchasePath[app] || ['purchase'])),
       card('Avaliação', 'As lojas não informam se a janela apareceu nem a nota.', steps(reviews[app] || []))),
-    eventsCard(app, data, period, points),
+    eventsCard(app, data, period, points, range),
     el('div', { class: 'dupla' },
       card('Plataforma', 'Usuários', bars(period.plataformas.map(([name, people]) => [known(name, 'Não identificada'), people]))),
       card('Versão do app', 'Usuários. Quem atualizou no período conta nas duas versões.',
         bars(period.versoes.slice(0, 8).map(([platform, version, people]) => [`${known(version, 'Não identificada')} · ${platform}`, people]))),
       card('País', 'Usuários', bars(countries(period.paises)))),
     testsCard(period.testes, range),
-    el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
+    data.rotulo ? '' : el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
       + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem.')
   ]
 }
