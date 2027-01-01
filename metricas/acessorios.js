@@ -14,7 +14,7 @@ function payers(paths, range) {
   return card(title, 'Aparelhos. ' + (rotulo || `${Math.min(range, dias)} dias até ${ate.split('-').reverse().join('/')}`),
     table(['Tipo', 'Usaram', 'Com acessório'],
       groups.map(([name, people, peopleWith]) => [name, people, people ? `${number.format(peopleWith)} · ${share(peopleWith, people, '')}` : peopleWith])),
-    el('p', { class: 'nota' }, 'Quem é de dois tipos conta nos dois. O que a pessoa fez antes de pagar também conta. '
+    el('p', { class: 'nota' }, 'Quem é de dois tipos conta nos dois, e quem deixou de pagar conta como Grátis. O que a pessoa fez antes de pagar também conta. '
       + 'Nas versões antigas do app, só aparece como pagante quem comprou ou restaurou a compra nelas; os outros entram em Grátis.'))
 }
 

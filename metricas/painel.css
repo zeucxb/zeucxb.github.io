@@ -128,6 +128,7 @@ th{color:var(--muted);font-weight:500}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .jornadas{display:grid;margin:12px 0}
 .jornada{margin:0;border-top:1px solid var(--line)}
+.resumo{border-left:3px solid #f5c518;padding-left:12px}
 .jornada summary{display:grid;gap:2px;padding:12px 0;color:var(--text);overflow-wrap:anywhere}
 .jornada summary b{font-weight:600}
 .jornada summary span{color:var(--muted);font-size:.86rem}

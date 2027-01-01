@@ -20,6 +20,14 @@ function mode([, code, details], setup) {
   return value === setup.com ? true : value === setup.sem ? false : undefined
 }
 
+/** Marks who already used the accessory, in any day of the copy. */
+export function markAccessory(paths) {
+  const setup = paths?.data.acessorio
+  if (setup) for (const user of paths.data.usuarios) user.comAcessorio = user.eventos.some((event) => event[1] === setup.conectou || mode(event, setup) === true)
+  return paths
+}
+
+const former = 'Ex-'
 const count = (list, keyOf) => {
   const found = new Map()
   for (const item of list) {
@@ -42,7 +50,8 @@ export function applyFilters(paths, chosen, currency = 'BRL') {
     const modes = user.eventos.map((event) => mode(event, setup))
     if (chosen.use === 'com' && !modes.includes(true)) return false
     if (chosen.use === 'sem' && (modes.includes(true) || !modes.includes(false))) return false
-    return !chosen.payer || (chosen.payer === free ? !user.tipos?.length : user.tipos?.includes(chosen.payer))
+    return !chosen.payer || (chosen.payer === free ? !user.tipos?.length : user.tipos?.includes(chosen.payer)
+      || user.deixou?.some(([kind]) => former + kind === chosen.payer))
   })
   const did = (user, codes) => user.eventos.some(([, code]) => codes.includes(code))
   const connected = (user) => user.eventos.some((event) => mode(event, setup) === true)
@@ -118,7 +127,7 @@ export function drawFilters(paths, chosen, change) {
       el('label', {}, 'Dia', el('input', { type: 'date', value: chosen.day, min: first, max: data?.ate, disabled: !data,
         on: { change: (event) => { if (event.target.validity.valid) change({ day: event.target.value }) } } })),
       select('use', 'Uso', data?.acessorio ? [['com', 'Com acessório'], ['sem', 'Só sem acessório']] : []),
-      select('payer', 'Quem paga', data?.tipos?.length ? [...data.tipos, free].map((kind) => [kind, kind]) : []),
+      select('payer', 'Quem paga', data?.tipos?.length ? [...data.tipos, ...new Set(data.usuarios.flatMap(({ deixou = [] }) => deixou.map(([kind]) => former + kind))), free].map((kind) => [kind, kind]) : []),
       active(chosen) ? el('button', { on: { click: () => change({ day: '', use: '', payer: '' }) } }, 'Limpar filtros') : ''),
     active(chosen) ? el('p', { class: 'nota', role: 'status' }, `Com filtro, os números vêm da cópia diária, de ${first.split('-').reverse().join('/')} `
       + `a ${data.ate.split('-').reverse().join('/')}: o dia de hoje ainda não está nela, e por isso podem diferir dos números sem filtro. Cada pessoa é uma instalação do app. `

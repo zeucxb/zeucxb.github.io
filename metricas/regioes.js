@@ -21,8 +21,16 @@ export function stateName(country, state) {
 const place = (country, ...names) => [...names, country === 'BR' ? '' : /^[A-Z]{2}$/.test(country) ? countries.of(country) : ''].filter(Boolean).join(', ')
   || (country === 'BR' ? 'Brasil, sem estado' : 'Não identificada')
 
-/** mapped: who goes on the map, which needs the journeys; the totals come from the Analytics. */
-export function drawRegions(saved, range, mapped) {
+/** What each device did in the period, by day. The Analytics counts today as one of the days. */
+function within(devices, range) {
+  const from = Date.now() - range * 864e5
+  return devices.filter(({ pessoas }) => pessoas[range]).map((device) => ({
+    ...device, people: device.pessoas[range], uso: device.uso.filter(([at]) => at >= from), eventos: device.eventos.filter(([at]) => at >= from)
+  }))
+}
+
+/** mapped: who goes on the map, which needs the journeys; the totals and the devices, by model and city, come from the Analytics. */
+export function drawRegions(saved, range, mapped, devices = []) {
   const regions = saved?.data.regioes?.[range]
   if (!regions) return [card('Regiões', '', el('p', { class: 'nota' }, 'Os números por região ainda não chegaram.'))]
   const label = saved.data.rotulo || `Últimos ${range} dias`
@@ -33,7 +41,7 @@ export function drawRegions(saved, range, mapped) {
   return [
     el('p', { class: 'nota' }, 'O lugar vem do endereço de internet, não do GPS: a cidade pode errar, e o estado costuma ser mais confiável. '
       + 'Um aparelho visto em dois lugares conta nos dois.'),
-    drawMap(mapped, saved.data.rotulo ? null : { ...regions, paises: saved.data.periodos[range].paises }),
+    drawMap(mapped, saved.data.rotulo ? null : { ...regions, paises: saved.data.periodos[range].paises, aparelhos: within(devices, range) }),
     el('section', { class: 'numeros', 'aria-label': label },
       tile('Estados ou regiões', states.filter(([, state]) => state).length, label),
       tile('Cidades', allCities, label),

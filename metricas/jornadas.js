@@ -8,6 +8,8 @@ import { eventName } from '/metricas/uso.js'
 const zone = { timeZone: 'America/Sao_Paulo' }
 const dayOf = new Intl.DateTimeFormat('pt-BR', { ...zone, weekday: 'short', day: '2-digit', month: '2-digit' })
 const hourOf = new Intl.DateTimeFormat('pt-BR', { ...zone, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const minuteOf = new Intl.DateTimeFormat('pt-BR', { ...zone, hour: '2-digit', minute: '2-digit' })
+const dateOf = new Intl.DateTimeFormat('pt-BR', { ...zone, day: '2-digit', month: '2-digit' })
 const momentOf = new Intl.DateTimeFormat('pt-BR', { ...zone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const systems = { IOS: 'iPhone ou iPad', ANDROID: 'Android' }
 const offers = ['full_version_offer_shown', 'remove_ads_offer_shown']
@@ -134,7 +136,8 @@ export const tells = ([, code, details = {}]) => code !== 'screen_view' || Boole
 // Stays as chosen from one journey to the next.
 let newestFirst = false
 
-function line(events) {
+/** clock: how to write the time, which the Analytics only tells to the minute. */
+function line(events, clock = hourOf) {
   const days = new Map()
   const all = steps(events.filter(tells))
   for (const step of newestFirst ? all.reverse() : all) {
@@ -146,28 +149,63 @@ function line(events) {
     const [name, found] = named(step)
     const details = Object.entries(found).map(([detail, value]) => `${detail}: ${value}`).join(' · ')
     return el('li', { class: step.code === 'session_start' ? 'abriu' : crashes.includes(step.code) ? 'falhou' : sales.includes(step.code) ? 'comprou' : false },
-      el('time', {}, hourOf.format(step.at)),
+      el('time', {}, clock.format(step.at)),
       el('div', {}, name, step.times > 1 ? ` (${number.format(step.times)} vezes)` : '', details ? el('small', {}, details) : ''))
   }))))
 }
 
-export function journey(user) {
-  const last = user.events.at(-1)[0]
-  const box = el('details', { class: 'jornada' }, el('summary', {},
-    el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
-    el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...(user.tipos || []), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
-    el('span', {}, 'Veio de: ' + channel(user)),
-    el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)))
+/** What goes beside the place: who pays, who no longer does and who already used the accessory. */
+const kindsOf = (user) => [...(user.tipos || []), ...(user.deixou || []).map(([kind, at]) => `Ex-${kind} desde ${dateOf.format(at)}`),
+  user.comAcessorio && 'Com acessório']
+
+/** One line that opens the timeline of the events. */
+function opening(events, lines, clock) {
+  const box = el('details', { class: 'jornada' }, el('summary', {}, ...lines))
   // Drawn only when opened: there can be thousands of lines.
   box.addEventListener('toggle', () => {
     if (!box.open) return
     const order = el('select', { 'aria-label': 'Ordem dos eventos', on: { change: (event) => { newestFirst = event.target.value === 'novos'; fill() } } },
       el('option', { value: 'antigos' }, 'Mais antigos primeiro'), el('option', { value: 'novos', selected: newestFirst }, 'Mais recentes primeiro'))
     const body = el('div')
-    const fill = () => body.replaceChildren(...line(user.events))
+    const fill = () => body.replaceChildren(...line(events, clock))
     fill()
     box.replaceChildren(box.firstElementChild, el('div', { class: 'ordem' }, order), body)
   })
+  return box
+}
+
+export function journey(user) {
+  const last = user.events.at(-1)[0]
+  return opening(user.events, [
+    el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
+    el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...kindsOf(user), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
+    el('span', {}, 'Veio de: ' + channel(user)),
+    el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)])
+}
+
+const duration = (seconds) => seconds < 60 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min`
+  : `${Math.floor(seconds / 3600)} h ${Math.round(seconds % 3600 / 60)} min`
+
+/**
+ * What the Analytics tells of one model of device in one city, while its journey is not there.
+ * missing: how many of them have no journey; people: all of them.
+ */
+export function summary(device, missing, people) {
+  const { lugar: [code, state, city], eventos: events } = device
+  const sessions = events.reduce((all, [, name, times]) => name === 'session_start' ? all + times : all, 0)
+  const used = device.uso.reduce((all, [, seconds]) => all + seconds, 0)
+  const last = Math.max(...device.uso.map(([at]) => at), ...events.map(([at]) => at))
+  const from = [...new Set(device.origens.map((origem) => channel({ origem, plataforma: device.plataforma })))]
+  const box = opening(events.flatMap(([at, name, times]) => Array(Math.min(times, 999)).fill([at, name])), [
+    el('b', {}, device.nome || systems[device.plataforma] || 'Aparelho não identificado'),
+    el('span', {}, [[city, stateName(code, state), code && new Intl.DisplayNames('pt-BR', { type: 'region' }).of(code)].filter(Boolean).join(', '),
+      device.versao && 'versão ' + device.versao, 'só no Analytics'].filter(Boolean).join(' · ')),
+    people > 1 ? el('span', {}, people > missing ? `${number.format(people)} aparelhos iguais aqui, somados: ${number.format(people - missing)} já com jornada`
+      : `${number.format(people)} aparelhos iguais aqui, somados`) : '',
+    el('span', {}, 'Veio de: ' + (from.join(' ou ') || channel(device))),
+    el('span', {}, [sessions && `${number.format(sessions)} ${sessions === 1 ? 'sessão' : 'sessões'}`, used && duration(used) + ' de uso',
+      Number.isFinite(last) && 'visto em ' + dateOf.format(last)].filter(Boolean).join(' · '))], minuteOf)
+  box.classList.add('resumo')
   return box
 }
 
