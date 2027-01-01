@@ -1,5 +1,6 @@
 // Where the devices are, by state and by city, only as totals. The same for every app.
 import { bars, card, el, number, table, tile } from '/metricas/comum.js'
+import { drawMap } from '/metricas/mapa.js'
 
 // Google writes the states of Brazil in English and without accents.
 const brazil = {
@@ -20,7 +21,8 @@ export function stateName(country, state) {
 const place = (country, ...names) => [...names, country === 'BR' ? '' : /^[A-Z]{2}$/.test(country) ? countries.of(country) : ''].filter(Boolean).join(', ')
   || (country === 'BR' ? 'Brasil, sem estado' : 'Não identificada')
 
-export function drawRegions(saved, range) {
+/** mapped: who goes on the map, which needs the journeys; the totals come from the Analytics. */
+export function drawRegions(saved, range, mapped) {
   const regions = saved?.data.regioes?.[range]
   if (!regions) return [card('Regiões', '', el('p', { class: 'nota' }, 'Os números por região ainda não chegaram.'))]
   const label = saved.data.rotulo || `Últimos ${range} dias`
@@ -31,6 +33,7 @@ export function drawRegions(saved, range) {
   return [
     el('p', { class: 'nota' }, 'O lugar vem do endereço de internet, não do GPS: a cidade pode errar, e o estado costuma ser mais confiável. '
       + 'Um aparelho visto em dois lugares conta nos dois.'),
+    drawMap(mapped),
     el('section', { class: 'numeros', 'aria-label': label },
       tile('Estados ou regiões', states.filter(([, state]) => state).length, label),
       tile('Cidades', allCities, label),

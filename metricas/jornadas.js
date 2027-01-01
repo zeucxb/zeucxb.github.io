@@ -147,7 +147,7 @@ function line(events) {
   }))))
 }
 
-function journey(user) {
+export function journey(user) {
   const last = user.events.at(-1)[0]
   const box = el('details', { class: 'jornada' }, el('summary', {},
     el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
