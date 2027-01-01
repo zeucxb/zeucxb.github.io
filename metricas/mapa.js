@@ -43,7 +43,7 @@ export function spotOf(user, code, country, [, x, y]) {
   const city = found && (found.find((one) => keys.includes(one[4]) || (state && one[1] === state)) || found[0])
   if (city) {
     const inside = own(country.estados, city[1])?.[0]
-    return { key: 'c' + city.slice(0, 4), name: [city[0], inside !== city[0] || code === 'BR' ? inside : ''].filter(Boolean).join(', '), x: city[2], y: city[3], state: city[1] }
+    return { key: 'c' + city.slice(0, 4), city: city[0], name: [city[0], inside !== city[0] || code === 'BR' ? inside : ''].filter(Boolean).join(', '), x: city[2], y: city[3], state: city[1] }
   }
   if (state) {
     const [name, , a, b] = country.estados[state]
@@ -57,6 +57,8 @@ export function spotOf(user, code, country, [, x, y]) {
 // The part of the world with people in it, and how near one can go.
 const whole = { x: 0, y: 1050, w: 10000, h: 5800 }
 const nearest = 25
+// Nearer than this, in units of the map for each pixel, the borders of the cities appear.
+const fine = 0.9
 // From here on, the states and the cities take the place of the countries.
 const near = 2600
 
@@ -80,15 +82,37 @@ export function visits(user) {
 const unique = (list) => [...new Set(list.map(({ user }) => user))]
 const sum = (list = []) => list.reduce((all, { total }) => all + total, 0)
 
+/** From a file with the borders of a state: the outline of each city, all of them together, and the border of the state. */
+function outlines({ linhas: lines, cidades: cities }) {
+  const points = lines.map((line) => {
+    let x = 0, y = 0
+    return Array.from({ length: line.length / 2 }, (_, i) => [x += line[2 * i], y += line[2 * i + 1]])
+  })
+  const uses = lines.map(() => 0)
+  const path = (list) => 'M' + list.map(([x, y]) => `${x / 100} ${y / 100}`).join('L')
+  const all = cities.map(([name, x, y, rings]) => {
+    let left = Infinity, right = -Infinity
+    const d = rings.map((ring) => path(ring.flatMap((id) => {
+      const line = id < 0 ? ~id : id
+      uses[line]++
+      for (const [at] of points[line]) { left = Math.min(left, at); right = Math.max(right, at) }
+      return id < 0 ? points[line].toReversed() : points[line]
+    })) + 'Z').join('')
+    return { name, x, y, d, width: (right - left) / 100 }
+  })
+  return { cities: all, whole: all.map(({ d }) => d).join(''), border: points.filter((_, i) => uses[i] === 1).map(path).join('') }
+}
+
 function build(users, world, totalsOf) {
   const list = el('div', { class: 'jornadas' })
   const title = el('h3', { role: 'status' }, '')
   const why = el('p', { class: 'nota', hidden: true }, 'Os amarelos já aparecem no Analytics, mas a jornada ainda não chegou. O dia de hoje chega na cópia de amanhã e aí fica verde. '
     + 'Uso de antes de a cópia diária ser ligada não tem jornada e continua amarelo.')
   const svg = el('svg', { role: 'group', 'aria-label': 'Mapa-múndi' })
-  const far = el('g'), close = el('g', { class: 'perto-de' }), dots = el('g'), totals = el('g')
+  const far = el('g'), close = el('g', { class: 'perto-de' }), dots = el('g'), totals = el('g'), labels = el('g', { class: 'nomes' })
   const sized = [], without = [], details = []
   let joined = 0, closeMarks = []
+  const states = []
   let view = whole, unit = 10, moved = false
 
   const show = () => {
@@ -105,7 +129,7 @@ function build(users, world, totalsOf) {
     const isFar = Math.min(w, h * 1.5) > near
     for (const node of [close, dots]) node.classList.toggle('fora-de-vista', isFar)
     totals.classList.toggle('fora-de-vista', !isFar)
-    const all = w >= whole.w * 0.99 || h >= whole.h * 0.99
+    const all = unit >= Math.max(whole.w / width, whole.h / height) * 0.99
     back.hidden = all
     svg.classList.toggle('perto', !all)
     if (!isFar && Math.abs(joined / unit - 1) > 0.02) join()
@@ -115,6 +139,46 @@ function build(users, world, totalsOf) {
       text.setAttribute('x', x + aside * unit)
       text.setAttribute('font-size', 12 * unit)
     }
+    showCities(!isFar && unit < fine)
+  }
+  /** The cities of the states in sight, with the name of each one where it fits. */
+  function showCities(isFine) {
+    const shown = []
+    for (const state of states) {
+      const { shape } = state
+      if (isFine) state.box ??= shape.getBBox()
+      const { x, y, width, height } = state.box || {}
+      const inSight = isFine && x < view.x + view.w && x + width > view.x && y < view.y + view.h && y + height > view.y
+      if (inSight && !state.asked) {
+        state.asked = true
+        load(state.file).then((file) => { drawCities(state, outlines(file)); show() }).catch(() => { state.asked = false })
+      }
+      if (!state.near) continue
+      state.near.classList.toggle('fora-de-vista', !inSight)
+      shape.classList.toggle('fora-de-vista', inSight)
+      if (!inSight) continue
+      for (const city of state.cities) {
+        if (city.x < view.x || city.x > view.x + view.w || city.y < view.y || city.y > view.y + view.h) continue
+        if (city.width < (city.name.length * 6 + 6) * unit) continue
+        shown.push(el('text', { x: city.x, y: city.y + (city.used ? 21 * unit : 0), 'font-size': 11 * unit, 'text-anchor': 'middle', dy: '.35em' }, city.name))
+      }
+    }
+    labels.replaceChildren(...shown)
+  }
+  function drawCities(state, { cities, whole, border }) {
+    const area = el('path', { d: whole, class: state.lit ? 'estado usado' : 'estado vizinho' })
+    const label = `${state.name}: ${size(state.found)}`
+    state.cities = cities
+    state.near = el('g', {}, state.lit ? button(area, label, () => pick(state.found, area)) : area)
+    for (const found of state.spots) {
+      const city = cities.find(({ name }) => name === found.spot.city)
+      if (!city) continue
+      city.used = true
+      const node = el('path', { d: city.d, class: 'estado usado cidade' })
+      state.near.append(button(node, `${found.name}: ${size(found)}`, () => pick(found, node)))
+    }
+    state.near.append(el('path', { d: border, class: 'divisa' }))
+    close.append(state.near)
   }
   /** The cities that would cover each other at this distance become one dot, with the sum. They part as one gets nearer. */
   function join() {
@@ -172,7 +236,9 @@ function build(users, world, totalsOf) {
     const found = (place?.users || []).map((user) => journey({ ...user, events: user.eventos }))
     list.replaceChildren(...found)
     if (found.length === 1) found[0].open = true
-    if (place) title.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    sheet.classList.toggle('vazia', !place)
+    sheet.scrollTop = 0
+    if (place && !screen.classList.contains('cheia')) title.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
   const button = (node, label, action) => {
     for (const [name, value] of Object.entries({ tabindex: 0, role: 'button', 'aria-label': label })) node.setAttribute(name, value)
@@ -257,6 +323,7 @@ function build(users, world, totalsOf) {
       const lit = those.length || waiting || counts.length
       const shape = el('path', { d: path, class: lit ? 'estado usado' : 'estado vizinho' })
       close.append(lit ? button(shape, `${name}: ${size(found)}`, () => { fit(mainland(shape, [path]), 30); pick(found, shape) }) : shape)
+      if (country.divisas) states.push({ file: `${place.code}-${key}`, name, found, lit, shape, spots: spots.filter(({ spot }) => spot.state === key && spot.city) })
     }
     // The larger first: they give the name when dots join.
     details.push(...spots)
@@ -303,21 +370,56 @@ function build(users, world, totalsOf) {
   for (const name of ['pointerup', 'pointercancel']) svg.addEventListener(name, (event) => fingers.delete(event.pointerId))
   window.addEventListener('pointerup', (event) => fingers.delete(event.pointerId))
 
-  svg.append(far, close, dots, totals)
-  new ResizeObserver(show).observe(svg)
+  svg.append(far, close, labels, dots, totals)
+  // In another size, the same place at the same distance.
+  new ResizeObserver(() => {
+    const { clientWidth: width, clientHeight: height } = svg
+    if (back.hidden) view = whole
+    else view = { x: view.x + (view.w - unit * width) / 2, y: view.y + (view.h - unit * height) / 2, w: unit * width, h: unit * height }
+    show()
+  }).observe(svg)
   const note = el('p', { class: 'nota', role: 'status' }, '')
   const loose = [...without, ...(nowhere ? [{ name: 'Sem lugar identificado', users: unique(nowhere) }] : [])]
-  return [
+  // Not the full screen of the browser, which the iPhone does not have: the map covers the page. The back button leaves it.
+  const leave = () => {
+    screen.classList.remove('cheia')
+    document.documentElement.classList.remove('com-mapa-cheio')
+    expand.textContent = 'Tela cheia'
+    window.removeEventListener('popstate', leave)
+    window.removeEventListener('keydown', escape)
+    screen.scrollIntoView({ block: 'nearest' })
+  }
+  const escape = (event) => { if (event.key === 'Escape') history.back() }
+  const expand = el('button', { on: { click: () => {
+    if (screen.classList.contains('cheia')) return history.back()
+    const fromFar = back.hidden
+    screen.classList.add('cheia')
+    document.documentElement.classList.add('com-mapa-cheio')
+    expand.textContent = 'Sair'
+    history.pushState({ mapa: true }, '')
+    window.addEventListener('popstate', leave)
+    window.addEventListener('keydown', escape)
+    // On a phone upright, the whole world would still be small: starts with the height full, at whoever has more use.
+    const { clientWidth: width, clientHeight: height } = svg, most = own(world, places[0]?.code)
+    if (fromFar && most && height > width) {
+      unit = whole.h / height
+      view = { x: most[1] - unit * width / 2, y: whole.y, w: unit * width, h: whole.h }
+      show()
+    }
+  } } }, 'Tela cheia')
+  const sheet = el('div', { class: 'lugar vazia' },
+    el('div', { class: 'lugar-topo' }, title, el('button', { 'aria-label': 'Fechar jornadas', on: { click: () => pick(null) } }, '×')), why, list)
+  const screen = el('div', { class: 'tela' },
     el('p', { class: 'cores' }, el('span', { class: 'verde' }, `Com jornada (${number.format(users.length)})`),
       totalsOf ? el('span', { class: 'amarela' }, `Só no Analytics, fica verde quando a jornada chegar (${number.format(places.reduce((all, { waiting }) => all + waiting, 0))})`) : ''),
-    el('div', { class: 'mapa' }, svg, el('div', { class: 'zoom' }, back,
+    el('div', { class: 'mapa' }, svg, el('div', { class: 'zoom' }, back, expand,
       el('button', { 'aria-label': 'Aproximar', on: { click: () => zoom(0.5) } }, '+'), el('button', { 'aria-label': 'Afastar', on: { click: () => zoom(2) } }, '−'))),
     note,
     loose.length ? el('div', { class: 'fora' }, el('span', { class: 'nota' }, 'Fora do mapa:'),
       ...loose.map((place) => el('button', { on: { click: () => pick(place) } }, `${place.name} (${number.format(place.users.length)})`))) : '',
-    title, why, list,
-    el('p', { class: 'nota' }, 'Mapa: IBGE, Natural Earth e GeoNames.')
-  ]
+    sheet,
+    el('p', { class: 'nota fonte' }, 'Mapa: IBGE, Natural Earth e GeoNames.'))
+  return screen
 }
 
 /** mapped: { users, label }, from the journeys, or null before they arrive. totals: the regions of the Analytics, without filters. */
@@ -326,10 +428,11 @@ export function drawMap(mapped, totals) {
   const { users, label } = mapped
   const box = el('div', {}, el('p', { class: 'nota' }, users.length || totals ? 'Carregando o mapa…' : 'Ninguém no período.'))
   if (users.length || totals) {
-    load('mundo').then((world) => box.replaceChildren(...build(users, world, totals)))
+    load('mundo').then((world) => box.replaceChildren(build(users, world, totals)))
       .catch(() => box.replaceChildren(el('p', { class: 'nota' }, 'Não deu para carregar o mapa. Recarregue a página.')))
   }
   return card('Mapa', `${label}. Toque em um país aceso, em um estado ou em um ponto para ver as jornadas de lá. `
-    + 'Aproxime com a roda do mouse, com dois dedos ou com o botão +. O número é de aparelhos, e quem usou em dois lugares aparece nos dois. O ponto marca a cidade, não o endereço.'
+    + 'Aproxime com a roda do mouse, com dois dedos ou com o botão +. O número é de aparelhos, e quem usou em dois lugares aparece nos dois. O ponto marca a cidade, não o endereço. '
+    + 'De perto, no Brasil, aparecem as divisas dos municípios.'
     + (totals ? '' : ' Com filtro, só entram as jornadas.'), box)
 }

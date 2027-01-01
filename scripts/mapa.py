@@ -1,5 +1,6 @@
 """Makes metricas/mapa/, the world map of the Métricas: mundo.json with the countries, and one file for each country,
-with its states and cities, that the page only asks for when someone there used the app.
+with its states and cities, that the page only asks for when someone there used the app. Brazil also has one for each
+state, with the borders of its cities, asked for when one gets near.
 
 python3 scripts/mapa.py <folder for what it downloads, about 60 MB>
 
@@ -9,6 +10,7 @@ import collections, gzip, io, json, math, pathlib, sys, unicodedata, urllib.requ
 
 IBGE = 'https://servicodados.ibge.gov.br/api/'
 MAP = IBGE + 'v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao='
+FINE = MAP.replace('minima', 'intermediaria')
 EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 NAMES = 'https://download.geonames.org/export/dump/'
 CACHE = pathlib.Path(sys.argv[1])
@@ -103,7 +105,7 @@ def save(name, data):
 def brazil():
     names = {str(c['municipio-id']): c for c in json.loads(read(IBGE + 'v1/localidades/municipios?view=nivelado', 'br-nomes.json'))}
     states = {str(c['UF-id']): c['UF-nome'] for c in names.values()}
-    result = {'estados': {}, 'outros': {}, 'regioes': {}, 'cidades': {}}
+    result = {'divisas': True, 'estados': {}, 'outros': {}, 'regioes': {}, 'cidades': {}}
     for feature in json.loads(read(MAP + 'UF', 'br-uf.json'))['features']:
         name, shape = states[feature['properties']['codarea']], Shape(feature['geometry'], .2)
         result['estados'][plain(name)] = [name, shape.path(1), *spot(*shape.center)]
@@ -115,6 +117,60 @@ def brazil():
                 [city['municipio-nome'], state, *spot(*Shape(feature['geometry'], .2).center), state])
     assert len(result['estados']) == 27 and sum(map(len, result['cidades'].values())) > 5500
     save('BR', result)
+
+
+def borders():
+    """BR-<state>.json: { linhas: [[x, y, dx, dy, ...]], cidades: [[name, x, y, [[line, ...], ...]]] }, in hundredths.
+    A border between two cities is one line, used by both, so simplifying it leaves no gap. ~line goes backwards."""
+    names = {str(c['municipio-id']): c for c in json.loads(read(IBGE + 'v1/localidades/municipios?view=nivelado', 'br-nomes.json'))}
+    cities = collections.defaultdict(list)
+    beside, corners = {}, set()
+    for feature in json.loads(read(FINE + 'municipio', 'br-municipios-media.json'))['features']:
+        city, geometry = names.get(feature['properties']['codarea']), feature['geometry']
+        if not city:
+            continue
+        rings = [[tuple(p[:2]) for p in ring[:-1]] for polygon in
+                 (geometry['coordinates'] if geometry['type'] == 'MultiPolygon' else [geometry['coordinates']]) for ring in polygon]
+        cities[plain(city['UF-nome'])].append((city['municipio-nome'], Shape(geometry, .2).center, rings))
+        for ring in rings:
+            for i, p in enumerate(ring):
+                around = {ring[i - 1], ring[(i + 1) % len(ring)]}
+                # Where the neighbours change, three places meet, or the coast begins.
+                if beside.setdefault(p, around) != around:
+                    corners.add(p)
+    simple = {}
+
+    def line(points):
+        """The same points for both sides, whichever way each one goes."""
+        back = points[::-1] < points
+        key = tuple(points[::-1] if back else points)
+        if key not in simple:
+            simple[key] = [(round(x * 100), round(y * 100)) for x, y in simplify([point(*p) for p in key], .04)]
+        return key, back
+
+    for state, found in cities.items():
+        lines, places, result = {}, [], []
+        for name, center, rings in found:
+            shape = []
+            for ring in rings:
+                cuts = [i for i, p in enumerate(ring) if p in corners] or [ring.index(min(ring))]
+                parts = []
+                for a, b in zip(cuts, cuts[1:] + [cuts[0] + len(ring)]):
+                    key, back = line([ring[i % len(ring)] for i in range(a, b + 1)])
+                    if key not in lines:
+                        lines[key] = len(result)
+                        (x, y), *rest = simple[key]
+                        flat = [x, y]
+                        for c, d in rest:
+                            if (c, d) != (x, y):
+                                flat += [c - x, d - y]
+                                x, y = c, d
+                        result.append(flat)
+                    parts.append(~lines[key] if back else lines[key])
+                shape.append(parts)
+            places.append([name, *spot(*center), shape])
+        save('BR-' + state, {'linhas': result, 'cidades': places})
+    assert len(cities) == 27
 
 
 def others():
@@ -189,4 +245,5 @@ def world():
 TARGET.mkdir(exist_ok=True)
 world()
 brazil()
+borders()
 others()
