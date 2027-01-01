@@ -129,12 +129,12 @@ async function feedback(app) {
 }
 
 async function load(app) {
-  const [apps, saved, paths, places, subscriptions, days, sources, messages, ...ads] = await Promise.all(
+  const [apps, saved, paths, places, subscriptions, days, sources, messages, ads] = await Promise.all(
     [list('links'), usage(app), usage(app + '-jornadas').then(mark), usage(app + '-lugares'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app),
-      ...modules.anuncios.apps.map((name) => usage(name + '-anuncios'))])
+      usage(app + '-anuncios')])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, paths, places, subscriptions, messages, ads: Object.fromEntries(modules.anuncios.apps.map((name, i) => [name, ads[i]])), links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, paths, places, subscriptions, messages, ads, links: { total: apps[app] || {}, days, sources } }
 }
 
 let drawn
@@ -180,7 +180,7 @@ function draw(data) {
     : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, split || dates ? journeys?.now : undefined, waiting())
     : chosen.view === 'regioes' ? drawRegions(usage, range, journeys && { users: journeys.paths.data.usuarios, label: dates ? periodName() : journeys.paths.data.rotulo }, devices)
     : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, range)
-    : chosen.view === 'anuncios' ? drawAds(data.app, data.ads, range, appNames, data.usage)
+    : chosen.view === 'anuncios' ? drawAds(data.ads, range, data.usage)
     : chosen.view === 'acessorios' ? drawAccessories(usage, range, covered ? paths : null)
     : chosen.view === 'links' ? drawLinks(data.links, range)
     : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, range, data.usage?.data)

@@ -78,9 +78,8 @@ function crossed(units, days, usage, range, money) {
       + (first && first > days.at(-range) ? `, e só a partir de ${fullDay(first)}` : '') + '. Os anúncios vêm do AdMob, com os testes.'), box)
 }
 
-/** ads: { app: what was saved for it, or null }. */
-export function drawAds(app, ads, range, appNames, usage) {
-  const saved = ads[app]
+/** saved: what was copied for the chosen app, or null. Never the numbers of another app. */
+export function drawAds(saved, range, usage) {
   if (!saved) {
     return [card('Anúncios', '', el('p', { class: 'nota' }, 'Os números do AdMob ainda não chegaram. Falta autorizar a leitura com a conta do AdMob.'))]
   }
@@ -98,10 +97,8 @@ export function drawAds(app, ads, range, appNames, usage) {
   const units = data.blocos.map((unit) => ({ unit, found: totals([unit], range) }))
     .filter(({ found }) => fields.some((field) => found[field]))
     .sort((a, b) => b.found.receita - a.found.receita || b.found.impressoes - a.found.impressoes)
-  const everyApp = Object.entries(ads).filter(([, other]) => other).map(([name, other]) => [name, chosen(other.data)])
-  const stores = everyApp.flatMap(([name, other]) => ['Android', 'iOS'].map((system) => row(
-    `${appNames[name] || name} · ${systems[system]}`, totals(other.blocos.filter((unit) => unit.plataforma === system), range))))
-  const all = totals(everyApp.flatMap(([, other]) => other.blocos), range)
+  const platforms = ['Android', 'iOS'].map((system) => row(systems[system],
+    totals(data.blocos.filter((unit) => unit.plataforma === system), range)))
   const counted = usage && untilChosen({ dias: usage.data.dias, ad_impression: usage.data.receita?.ad_impression || [] }, ['ad_impression'])
   const seen = sum((counted?.ad_impression || []).slice(-range))
   return [
@@ -123,7 +120,7 @@ export function drawAds(app, ads, range, appNames, usage) {
       ? el('div', { class: 'eventos' }, table(['Bloco', ...head], units.map(({ unit, found }) => row(
         el('span', {}, unit.nome, el('small', {}, [systems[unit.plataforma], formatName(unit.formato)].filter(Boolean).join(' · '))), found))))
       : el('p', { class: 'nota' }, 'Nenhum pedido de anúncio no período.')),
-    card('Por app', `Todos os apps, ${period}`, el('div', { class: 'eventos' }, table(['App', ...head], [...stores, row('Total', all)]))),
+    card('Por plataforma', `Só deste app, ${period}`, el('div', { class: 'eventos' }, table(['Plataforma', ...head], [...platforms, row('Total', now)]))),
     el('p', { class: 'nota' }, `Copiado do AdMob em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
       + 'A receita é a estimativa do AdMob, em reais, e pode mudar até o fechamento do mês. Aqui os testes não ficam de fora: '
       + 'o AdMob não diz de quem foi cada anúncio. '
