@@ -33,7 +33,7 @@ export function drawRegions(saved, range, mapped) {
   return [
     el('p', { class: 'nota' }, 'O lugar vem do endereço de internet, não do GPS: a cidade pode errar, e o estado costuma ser mais confiável. '
       + 'Um aparelho visto em dois lugares conta nos dois.'),
-    drawMap(mapped),
+    drawMap(mapped, saved.data.rotulo ? null : regions),
     el('section', { class: 'numeros', 'aria-label': label },
       tile('Estados ou regiões', states.filter(([, state]) => state).length, label),
       tile('Cidades', allCities, label),
