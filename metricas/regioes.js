@@ -1,5 +1,5 @@
 // Where the devices are, by state and by city, only as totals. The same for every app.
-import { bars, card, el, number, table, tile } from '/metricas/comum.js'
+import { bars, card, dayIn, el, number, periodName, table, tile } from '/metricas/comum.js'
 import { drawMap } from '/metricas/mapa.js'
 
 // Google writes the states of Brazil in English and without accents.
@@ -22,10 +22,12 @@ const place = (country, ...names) => [...names, country === 'BR' ? '' : /^[A-Z]{
   || (country === 'BR' ? 'Brasil, sem estado' : 'Não identificada')
 
 /** What each device did in the period, by day. The Analytics counts today as one of the days. */
-function within(devices, range) {
-  const from = Date.now() - range * 864e5
+export function within(devices, range, { dias: days, fuso: timeZone }) {
+  // Two days back, today has surely not begun: it saves asking the day of each event.
+  const from = Date.now() - (range === 1 ? 2 : range) * 864e5
+  const inside = ([at]) => at >= from && (range > 1 || dayIn(at, timeZone) === days.at(-1))
   return devices.filter(({ pessoas }) => pessoas[range]).map((device) => ({
-    ...device, people: device.pessoas[range], uso: device.uso.filter(([at]) => at >= from), eventos: device.eventos.filter(([at]) => at >= from)
+    ...device, people: device.pessoas[range], uso: device.uso.filter(inside), eventos: device.eventos.filter(inside)
   }))
 }
 
@@ -33,7 +35,7 @@ function within(devices, range) {
 export function drawRegions(saved, range, mapped, devices = []) {
   const regions = saved?.data.regioes?.[range]
   if (!regions) return [card('Regiões', '', el('p', { class: 'nota' }, 'Os números por região ainda não chegaram.'))]
-  const label = saved.data.rotulo || `Últimos ${range} dias`
+  const label = saved.data.rotulo || periodName(range, saved.data.dias.at(-1))
   const { estados: states, cidades: cities, linhas: [allStates, allCities] } = regions
   const accessory = Boolean(saved.data.acessorio)
   const empty = () => el('p', { class: 'nota' }, 'Ninguém no período.')
@@ -41,7 +43,7 @@ export function drawRegions(saved, range, mapped, devices = []) {
   return [
     el('p', { class: 'nota' }, 'O lugar vem do endereço de internet, não do GPS: a cidade pode errar, e o estado costuma ser mais confiável. '
       + 'Um aparelho visto em dois lugares conta nos dois.'),
-    drawMap(mapped, saved.data.rotulo ? null : { ...regions, paises: saved.data.periodos[range].paises, aparelhos: within(devices, range) }),
+    drawMap(mapped, saved.data.rotulo ? null : { ...regions, paises: saved.data.periodos[range].paises, aparelhos: within(devices, range, saved.data) }),
     el('section', { class: 'numeros', 'aria-label': label },
       tile('Estados ou regiões', states.filter(([, state]) => state).length, label),
       tile('Cidades', allCities, label),

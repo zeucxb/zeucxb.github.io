@@ -23,6 +23,12 @@ export const sourceNames = {
 
 export const shortDay = (day) => day.slice(8) + '/' + day.slice(5, 7)
 
+/** How to call the period. Today comes with its date, [day], when who copied it may be behind. */
+export const periodName = (range, day) => range === 1 ? 'Hoje' + (day ? ', ' + shortDay(day) : '') : `Últimos ${range} dias`
+
+/** The day of a moment there, like 2027-01-31. */
+export const dayIn = (at, timeZone = 'America/Sao_Paulo') => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+
 /** The top of the axis and its step. Money can have steps smaller than one. */
 function scale(top, whole) {
   if (whole ? top <= 4 : !top) return [4, 1]
@@ -98,8 +104,11 @@ function plot(box, points, series, label, money) {
   box.replaceChildren(svg, tip)
 }
 
-/** Chart by day with its legend and its table. It follows the width of the page. */
+/** Chart by day with its legend and its table. It follows the width of the page. One day alone is only its numbers. */
 export function daily(points, series, label, money) {
+  if (points.length === 1) {
+    return el('div', { class: 'numeros' }, ...series.map(([name], k) => tile(name, money ? money.format(points[0].values[k]) : points[0].values[k])))
+  }
   const box = el('div', { class: 'grafico' })
   let seen = 0
   new ResizeObserver(() => {
