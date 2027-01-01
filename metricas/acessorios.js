@@ -1,6 +1,6 @@
 // Who uses the app with something plugged into the device, and who does not. The server adds it up into metricas/<app>,
 // with the events each app says in functions/metricas/copiar.js of the Piano. The same for every app.
-import { bars, card, daily, el, number, table, tile } from '/metricas/comum.js'
+import { bars, card, daily, el, number, periodName, table, tile } from '/metricas/comum.js'
 
 const blue = 'var(--series-1)', orange = 'var(--series-2)'
 const share = (part, all, of) => all ? `${number.format(Math.round(part / all * 100))}% ${of}`.trim() : ''
@@ -10,6 +10,8 @@ function payers(paths, range) {
   const title = 'Quem paga e quem não paga'
   if (!paths?.data.pagantes) return card(title, '', el('p', { class: 'nota' }, 'Os números de quem paga ainda não chegaram.'))
   const { pagantes: { dias, periodos }, ate, rotulo } = paths.data
+  // It comes from the daily export, which has no today.
+  if (range === 1 && !rotulo) return card(title, '', el('p', { class: 'nota' }, 'O dia de hoje só entra aqui amanhã, com a cópia diária.'))
   const groups = periodos[range]
   return card(title, 'Aparelhos. ' + (rotulo || `${Math.min(range, dias)} dias até ${ate.split('-').reverse().join('/')}`),
     table(['Tipo', 'Usaram', 'Com acessório'],
@@ -22,7 +24,7 @@ export function drawAccessories(saved, range, paths) {
   const accessory = saved?.data.acessorio
   if (!accessory) return [card('Acessórios', '', el('p', { class: 'nota' }, 'Os números dos acessórios ainda não chegaram.'))]
   const { dias, eventos, rotulo } = saved.data
-  const label = rotulo || `Últimos ${range} dias`
+  const label = rotulo || periodName(range, dias.at(-1))
   const { aparelhos, usos: [uses, usesWith] } = accessory.periodos[range]
   const total = (i) => aparelhos.reduce((all, row) => all + row[i], 0)
   const people = total(1), peopleWith = total(2)
@@ -47,7 +49,7 @@ export function drawAccessories(saved, range, paths) {
         ? bars([['Com acessório', usesWith], ['Sem acessório', uses - usesWith]]) : nobody()),
       card('Por plataforma', 'Aparelhos', people ? table(['Plataforma', 'Usaram', 'Com acessório'], aparelhos) : nobody())),
     payers(paths, range),
-    card('Conexões por dia', 'Abrir o app com o acessório já ligado também conta como conexão.',
+    card(range === 1 ? 'Conexões do dia' : 'Conexões por dia', 'Abrir o app com o acessório já ligado também conta como conexão.',
       points.some((p) => p.values.some(Boolean)) ? daily(points, [['Conectou', blue], ['Desconectou', orange]], 'Conexões por dia')
         : el('p', { class: 'nota' }, 'Nenhuma conexão registrada no período.')),
     el('p', { class: 'nota' }, 'Conta aparelhos, não contas: o Google Analytics não sabe de quem é cada um. Quem usou dos dois jeitos entra em Com acessório. '

@@ -6,10 +6,10 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
 import { drawAccessories } from '/metricas/acessorios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
-import { el, unused } from '/metricas/comum.js'
+import { el, periodName, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
 import { active, applyFilters, drawFilters, mark } from '/metricas/filtros.js'
-import { drawJourneys } from '/metricas/jornadas.js'
+import { drawJourneys, drawToday } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
 import { drawRegions } from '/metricas/regioes.js'
@@ -106,14 +106,20 @@ async function load(app) {
   return { apps: names, app, usage: saved, paths, places, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
+const today = () => chosen.range === 1 && !chosen.day
+
 /** Who goes on the map: always from the journeys, which know who was where. */
 function mapped(paths) {
   if (!paths) return null
+  // Nobody has a journey today: the map goes with what the Analytics counts.
+  if (today()) return { users: [], label: periodName(1) }
   const { usuarios: users, rotulo: label } = applyFilters(paths, chosen).paths.data
   return { users, label }
 }
 
 function draw(data) {
+  // Today cannot be split: see drawFilters.
+  if (today()) Object.assign(chosen, { use: '', payer: '', sessions: '' })
   const filters = filtered.includes(chosen.view) && uses(chosen.view, data.app)
   // The filters come from the journeys: without them, there is nothing to split.
   const { usage, paths, range, now } = filters && data.paths && active(chosen)
@@ -132,10 +138,11 @@ function draw(data) {
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
       el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['regioes', 'Regiões'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
-      el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
+      el('div', {}, ...pick([[1, 'Hoje'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
     ...(filters ? drawFilters(data.paths, chosen, (values) => { Object.assign(chosen, values); draw(data) }) : []),
     ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
       : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
+      : chosen.view === 'jornadas' && today() ? drawToday(usage, data.places?.data.aparelhos)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, now)
       : chosen.view === 'regioes' ? drawRegions(usage, range, mapped(data.paths), data.places?.data.aparelhos)
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)

@@ -41,7 +41,7 @@ export function drawLinks({ total, days, sources }, range) {
     el('section', { class: 'numeros', 'aria-label': 'Desde o início' },
       ...[['Aberturas do link', 'total'], ['Pessoas', 'pessoas'], ['Toques na App Store', 'botao_app_store'], ['Toques no Google Play', 'botao_google_play']]
         .map(([name, field]) => tile(name, count(total, field), 'desde o início'))),
-    card('Por dia', '', daily(lastDays(days, range), [['Aberturas', 'var(--series-1)'], ['Pessoas', 'var(--series-2)']], 'Aberturas e pessoas por dia')),
+    card(range === 1 ? 'Hoje' : 'Por dia', '', daily(lastDays(days, range), [['Aberturas', 'var(--series-1)'], ['Pessoas', 'var(--series-2)']], 'Aberturas e pessoas por dia')),
     el('div', { class: 'dupla' },
       card('Aparelhos', 'Aberturas, desde o início', bars(devices.map(([field, name]) => [name, count(total, field)]))),
       card('Botões das lojas', 'Toques na página. iPhone e Android vão direto para a loja, sem tocar no botão.',

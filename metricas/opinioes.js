@@ -1,5 +1,5 @@
 // What people wrote inside the app. The text comes from anyone, so it only goes in as text.
-import { bars, card, el, table, tile } from '/metricas/comum.js'
+import { bars, card, dayIn, el, periodName, table, tile } from '/metricas/comum.js'
 
 const systems = { ios: 'iPhone', android: 'Android' }
 const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
@@ -33,14 +33,14 @@ const list = (messages) => el('div', { class: 'opinioes' }, table(['Data', 'Nota
 /** messages: [{ score, text, version, system, language, at }], newest first. usage: the copy of the Analytics, or null. */
 export function drawFeedback(messages, range, usage, now = Date.now()) {
   if (!messages.length) return [card('Opiniões', '', el('p', { class: 'nota' }, 'Nenhuma opinião ainda.'))]
-  const recent = messages.filter((message) => now - message.at < range * 864e5)
+  const recent = messages.filter((message) => range === 1 ? dayIn(message.at) === dayIn(now) : now - message.at < range * 864e5)
   const tests = recent.filter((message) => isTest(message, usage))
   const real = recent.filter((message) => !tests.includes(message))
-  const period = `nos últimos ${range} dias`
+  const period = range === 1 ? 'hoje' : `nos últimos ${range} dias`
   const scores = real.map((message) => message.score)
   const total = scores.reduce((sum, score) => sum + score, 0)
   return [
-    el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
+    el('section', { class: 'numeros', 'aria-label': periodName(range) },
       tile('Respostas', real.length, period),
       tile('Nota média', real.length ? average.format(total / real.length) : '—', 'de 0 a 10'),
       tile('Com texto', real.filter((message) => message.text).length, period),

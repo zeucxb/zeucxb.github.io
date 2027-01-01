@@ -1,9 +1,9 @@
 // What each anonymous user did, in order. Copied from the daily Analytics export by the
 // private repository of Piano Cascade. Names and details come from outside: only as text.
-import { bars, card, el, number, sourceNames, table, tile } from '/metricas/comum.js'
+import { bars, card, el, number, periodName, sourceNames, table, tile } from '/metricas/comum.js'
 import { lastDays } from '/metricas/links.js'
-import { stateName } from '/metricas/regioes.js'
-import { eventName } from '/metricas/uso.js'
+import { stateName, within } from '/metricas/regioes.js'
+import { eventName, todayNote } from '/metricas/uso.js'
 
 const zone = { timeZone: 'America/Sao_Paulo' }
 const dayOf = new Intl.DateTimeFormat('pt-BR', { ...zone, weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -232,6 +232,27 @@ export function summary(device, missing, people) {
       Number.isFinite(last) && 'visto em ' + dateOf.format(last)].filter(Boolean).join(' · '))], minuteOf)
   box.classList.add('resumo')
   return box
+}
+
+/** The journeys only arrive tomorrow. Of today, the Analytics tells what each model of device did in each city. */
+export function drawToday(saved, devices = []) {
+  if (!saved) return [card('Jornadas', '', el('p', { class: 'nota' }, 'Os números do Analytics ainda não chegaram.'))]
+  const { data } = saved
+  const { agora: [users, fresh], eventos: events } = data.periodos[1]
+  // The same sale can come with two names, so the larger one counts.
+  const people = (codes) => Math.max(0, ...events.filter(([code]) => codes.includes(code)).map(([, , count]) => count))
+  const lastOf = ({ eventos }) => Math.max(0, ...eventos.map(([at]) => at))
+  const here = within(devices, 1, data).sort((a, b) => lastOf(b) - lastOf(a))
+  return [
+    todayNote(data),
+    el('section', { class: 'numeros', 'aria-label': periodName(1, data.dias.at(-1)) },
+      tile('Usuários', users), tile('Novos usuários', fresh), tile('Viram a oferta', people(offers)),
+      tile('Começaram a compra', people(starts)), tile('Compraram', people(sales))),
+    card('Quem usou hoje', 'Um por modelo de aparelho em cada cidade: o Analytics não diz quem é quem, e dois iguais ficam somados. Quem usou em dois lugares aparece nos dois. Toque em um para ver a linha do tempo.',
+      here.length ? el('div', { class: 'jornadas' }, ...here.map((device) => summary(device, device.people, device.people)))
+        : el('p', { class: 'nota' }, 'Ninguém ainda.')),
+    el('p', { class: 'nota' }, 'O funil, os canais, o ranking e a jornada de cada pessoa usam a cópia diária, e o dia de hoje só entra nela amanhã.')
+  ]
 }
 
 export function drawJourneys(app, saved, range, days, now = Date.now()) {

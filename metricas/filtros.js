@@ -124,8 +124,10 @@ export function applyFilters(paths, chosen, currency = 'BRL') {
 export function drawFilters(paths, chosen, change) {
   const data = paths?.data
   const first = data?.usuarios.reduce((day, { eventos: [[at]] }) => dayOf(at) < day ? dayOf(at) : day, data.ate)
+  // Today is not in the journeys yet, so there is nothing to split.
+  const today = chosen.range === 1 && !chosen.day
   const select = (field, label, options, all = 'Todos') => el('label', {}, label, el('select', {
-    disabled: !options.length, title: options.length ? null : 'Este app ainda não usa este filtro.',
+    disabled: today || !options.length, title: !options.length ? 'Este app ainda não usa este filtro.' : today ? 'O dia de hoje ainda não dá para filtrar.' : null,
     on: { change: (event) => change({ [field]: event.target.value }) }
   }, el('option', { value: '' }, all), ...options.map(([value, name]) => el('option', { value, selected: chosen[field] === value }, name))))
   return [
@@ -136,6 +138,7 @@ export function drawFilters(paths, chosen, change) {
       select('payer', 'Quem paga', data?.tipos?.length ? [...data.tipos, ...new Set(data.usuarios.flatMap(({ deixou = [] }) => deixou.map(([kind]) => former + kind))), free].map((kind) => [kind, kind]) : []),
       select('sessions', 'Sessões', data ? Object.entries(visits).map(([value, [name]]) => [value, name]) : [], 'Todas'),
       active(chosen) ? el('button', { on: { click: () => change({ day: '', use: '', payer: '', sessions: '' }) } }, 'Limpar filtros') : ''),
+    today && data ? el('p', { class: 'nota', role: 'status' }, 'O dia de hoje ainda não dá para filtrar por uso, por quem paga nem por sessões: isso vem na cópia diária, que chega amanhã.') : '',
     active(chosen) ? el('p', { class: 'nota', role: 'status' }, `Com filtro, os números vêm da cópia diária, de ${first.split('-').reverse().join('/')} `
       + `a ${data.ate.split('-').reverse().join('/')}: o dia de hoje ainda não está nela, e por isso podem diferir dos números sem filtro. Cada pessoa é uma instalação do app. `
       + 'Quem já pagou conta como pagante também no que fez antes.'
