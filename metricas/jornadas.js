@@ -131,9 +131,13 @@ export function named({ code, details: { entrances, ...details } }) {
 /** Without a name and out of the opening, a screen tells nothing: it stays out of the timeline. */
 export const tells = ([, code, details = {}]) => code !== 'screen_view' || Boolean(details.tela || details.entrances)
 
+// Stays as chosen from one journey to the next.
+let newestFirst = false
+
 function line(events) {
   const days = new Map()
-  for (const step of steps(events.filter(tells))) {
+  const all = steps(events.filter(tells))
+  for (const step of newestFirst ? all.reverse() : all) {
     const day = dayOf.format(step.at)
     days.set(day, [...(days.get(day) || []), step])
   }
@@ -156,7 +160,13 @@ export function journey(user) {
     el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)))
   // Drawn only when opened: there can be thousands of lines.
   box.addEventListener('toggle', () => {
-    if (box.open && box.children.length === 1) box.append(...line(user.events))
+    if (!box.open) return
+    const order = el('select', { 'aria-label': 'Ordem dos eventos', on: { change: (event) => { newestFirst = event.target.value === 'novos'; fill() } } },
+      el('option', { value: 'antigos' }, 'Mais antigos primeiro'), el('option', { value: 'novos', selected: newestFirst }, 'Mais recentes primeiro'))
+    const body = el('div')
+    const fill = () => body.replaceChildren(...line(user.events))
+    fill()
+    box.replaceChildren(box.firstElementChild, el('div', { class: 'ordem' }, order), body)
   })
   return box
 }

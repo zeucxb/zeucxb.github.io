@@ -175,7 +175,7 @@ function build(users, world, totalsOf) {
       if (!city) continue
       city.used = true
       const node = el('path', { d: city.d, class: 'estado usado cidade' })
-      state.near.append(button(node, `${found.name}: ${size(found)}`, () => pick(found, node)))
+      state.near.append(button(node, `${found.name}: ${size(found)}`, () => pick(found, node, true)))
     }
     state.near.append(el('path', { d: border, class: 'divisa' }))
     close.append(state.near)
@@ -198,7 +198,7 @@ function build(users, world, totalsOf) {
       }
       const mark = el('g', { class: 'total' }, ...marks(found, spot.x, spot.y, those.every((one) => one.spot.vague), closeMarks))
       return button(mark, `${found.name}: ${size(found)}`, () => {
-        pick(found, mark)
+        pick(found, mark, those.length === 1)
         if (those.length === 1) return
         const xs = those.map((one) => one.spot.x), ys = those.map((one) => one.spot.y)
         const x = Math.min(...xs), y = Math.min(...ys), width = Math.max(...xs) - x, height = Math.max(...ys) - y
@@ -228,7 +228,8 @@ function build(users, world, totalsOf) {
     view = { x: x + width / 2 - w / 2, y: y + height / 2 - h / 2, w, h }
     show()
   }
-  const pick = (place, from) => {
+  /** open: on the full screen, straight to the journeys. Countries and states only say how many, to not cover the map. */
+  const pick = (place, from, open) => {
     for (const node of svg.querySelectorAll('.escolhido')) node.classList.remove('escolhido')
     from?.classList.add('escolhido')
     title.textContent = place ? `${place.name}: ${size(place)}` : ''
@@ -236,9 +237,12 @@ function build(users, world, totalsOf) {
     const found = (place?.users || []).map((user) => journey({ ...user, events: user.eventos }))
     list.replaceChildren(...found)
     if (found.length === 1) found[0].open = true
-    sheet.classList.toggle('vazia', !place)
+    see.hidden = !found.length
+    if (!place) return hide()
+    sheet.classList.remove('vazia')
     sheet.scrollTop = 0
-    if (place && !screen.classList.contains('cheia')) title.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (!isFull()) title.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    else if (open && found.length) lift()
   }
   const button = (node, label, action) => {
     for (const [name, value] of Object.entries({ tabindex: 0, role: 'button', 'aria-label': label })) node.setAttribute(name, value)
@@ -380,24 +384,56 @@ function build(users, world, totalsOf) {
   }).observe(svg)
   const note = el('p', { class: 'nota', role: 'status' }, '')
   const loose = [...without, ...(nowhere ? [{ name: 'Sem lugar identificado', users: unique(nowhere) }] : [])]
-  // Not the full screen of the browser, which the iPhone does not have: the map covers the page. The back button leaves it.
+  // Not the full screen of the browser, which the iPhone does not have: the map covers the page, and the journeys of a place
+  // cover the map, which stays as it was underneath. The back button closes one at a time.
+  const isFull = () => screen.classList.contains('cheia')
+  const isOpen = () => sheet.classList.contains('aberta')
+  const step = () => history.pushState({ mapa: true }, '')
+  const lift = () => {
+    if (isOpen()) return
+    sheet.classList.add('aberta')
+    step()
+    shut.focus({ preventScroll: true })
+  }
+  /** back: false when it was the back button that asked. */
+  const hide = (back = true) => {
+    sheet.classList.add('vazia')
+    if (!isOpen()) return
+    sheet.classList.remove('aberta')
+    if (!back) return
+    skip++
+    history.back()
+  }
+  let skip = 0
+  const returned = () => {
+    if (skip) skip--
+    else if (isOpen()) hide(false)
+    else leave()
+  }
   const leave = () => {
     screen.classList.remove('cheia')
+    sheet.classList.remove('aberta')
     document.documentElement.classList.remove('com-mapa-cheio')
     expand.textContent = 'Tela cheia'
-    window.removeEventListener('popstate', leave)
+    window.removeEventListener('popstate', returned)
     window.removeEventListener('keydown', escape)
     screen.scrollIntoView({ block: 'nearest' })
   }
-  const escape = (event) => { if (event.key === 'Escape') history.back() }
+  const exit = () => {
+    const steps = isOpen() ? 2 : 1
+    leave()
+    history.go(-steps)
+  }
+  const escape = (event) => { if (event.key === 'Escape') isOpen() ? hide() : exit() }
   const expand = el('button', { on: { click: () => {
-    if (screen.classList.contains('cheia')) return history.back()
+    if (isFull()) return exit()
     const fromFar = back.hidden
+    skip = 0
     screen.classList.add('cheia')
     document.documentElement.classList.add('com-mapa-cheio')
-    expand.textContent = 'Sair'
-    history.pushState({ mapa: true }, '')
-    window.addEventListener('popstate', leave)
+    expand.textContent = 'Reduzir'
+    step()
+    window.addEventListener('popstate', returned)
     window.addEventListener('keydown', escape)
     // On a phone upright, the whole world would still be small: starts with the height full, at whoever has more use.
     const { clientWidth: width, clientHeight: height } = svg, most = own(world, places[0]?.code)
@@ -407,8 +443,9 @@ function build(users, world, totalsOf) {
       show()
     }
   } } }, 'Tela cheia')
-  const sheet = el('div', { class: 'lugar vazia' },
-    el('div', { class: 'lugar-topo' }, title, el('button', { 'aria-label': 'Fechar jornadas', on: { click: () => pick(null) } }, '×')), why, list)
+  const see = el('button', { class: 'ver', on: { click: () => lift() } }, 'Ver jornadas')
+  const shut = el('button', { 'aria-label': 'Fechar jornadas', on: { click: () => hide() } }, '×')
+  const sheet = el('section', { class: 'lugar vazia', 'aria-label': 'Jornadas do lugar' }, el('div', { class: 'lugar-topo' }, title, see, shut), why, list)
   const screen = el('div', { class: 'tela' },
     el('p', { class: 'cores' }, el('span', { class: 'verde' }, `Com jornada (${number.format(users.length)})`),
       totalsOf ? el('span', { class: 'amarela' }, `Só no Analytics, fica verde quando a jornada chegar (${number.format(places.reduce((all, { waiting }) => all + waiting, 0))})`) : ''),
