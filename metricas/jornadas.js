@@ -174,13 +174,38 @@ function opening(events, lines, clock) {
   return box
 }
 
-export function journey(user) {
+const sessionsIn = (count) => `${number.format(count)} ${count === 1 ? 'sessão' : 'sessões'}`
+
+/** All of the copy and, when they are not the same, how many of them are in the period. */
+function visits({ sessoes: all, events }) {
+  if (!all) return 'Nenhuma sessão na cópia'
+  const here = events.filter(([, code]) => code === 'session_start').length
+  return sessionsIn(all) + (here < all ? `, ${here ? number.format(here) : 'nenhuma'} no período` : '')
+}
+
+/** position: the place in the ranking, when it is there. */
+export function journey(user, position) {
   const last = user.events.at(-1)[0]
   return opening(user.events, [
-    el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
+    el('b', {}, (position ? position + 'º · ' : '') + ([user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado')),
     el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...kindsOf(user), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
-    el('span', {}, 'Veio de: ' + channel(user)),
+    el('span', {}, el('strong', {}, visits(user)), ' · Veio de: ' + channel(user)),
     el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)])
+}
+
+/** Who came back the most. The same number of sessions is the same place, the most recent first. */
+function ranking(users) {
+  const back = users.filter(({ sessoes }) => sessoes > 1).sort((a, b) => b.sessoes - a.sessoes)
+  const lines = back.map((user) => [user, back.findIndex(({ sessoes }) => sessoes === user.sessoes) + 1])
+  const list = el('div', { class: 'jornadas' })
+  const more = el('button', { on: { click: () => fill(list.childElementCount + page) } }, 'Ver mais')
+  const fill = (shown) => {
+    list.append(...lines.slice(list.childElementCount, shown).map(([user, position]) => journey(user, position)))
+    more.hidden = lines.length <= shown
+  }
+  fill(10)
+  return card('Quem tem mais sessões', 'De quem usou no período, com as sessões de toda a cópia, de até 60 dias. Entra quem usou 2 vezes ou mais. Toque em um para ver a linha do tempo.',
+    lines.length ? list : el('p', { class: 'nota' }, 'Ninguém com mais de uma sessão.'), more)
 }
 
 const duration = (seconds) => seconds < 60 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min`
@@ -203,7 +228,7 @@ export function summary(device, missing, people) {
     people > 1 ? el('span', {}, people > missing ? `${number.format(people)} aparelhos iguais aqui, somados: ${number.format(people - missing)} já com jornada`
       : `${number.format(people)} aparelhos iguais aqui, somados`) : '',
     el('span', {}, 'Veio de: ' + (from.join(' ou ') || channel(device))),
-    el('span', {}, [sessions && `${number.format(sessions)} ${sessions === 1 ? 'sessão' : 'sessões'}`, used && duration(used) + ' de uso',
+    el('span', {}, [sessions && sessionsIn(sessions), used && duration(used) + ' de uso',
       Number.isFinite(last) && 'visto em ' + dateOf.format(last)].filter(Boolean).join(' · '))], minuteOf)
   box.classList.add('resumo')
   return box
@@ -229,7 +254,7 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
   const fill = () => {
     const found = users.filter(filters[chosen.filter][1])
     result.textContent = `${number.format(found.length)} de ${number.format(users.length)} usuários. Toque em um para ver a linha do tempo.`
-    list.replaceChildren(...found.slice(0, chosen.shown).map(journey))
+    list.replaceChildren(...found.slice(0, chosen.shown).map((user) => journey(user)))
     more.hidden = found.length <= chosen.shown
   }
   const picker = el('select', { 'aria-label': 'Quem mostrar', on: { change: (event) => { chosen.filter = event.target.value; chosen.shown = page; fill() } } },
@@ -246,10 +271,12 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
     channels(app, users),
     card('Onde pararam', 'A última coisa que cada usuário fez no período',
       bars([...stops].sort((a, b) => b[1] - a[1]).slice(0, 10))),
+    ranking(users),
     failures((data.falhas || []).filter(([at]) => now - at < range * 864e5), new Set(users.map((user) => user.id))),
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
       + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. A cidade vem do endereço de internet e pode errar. '
+      + 'Uma sessão é cada vez que o app é aberto, ou retomado depois de 30 minutos parado. '
       + `Testes fora daqui: ${number.format(data.testes)}.`
       + (data.cortados ? ` Os ${number.format(data.cortados)} usuários vistos há mais tempo não couberam na cópia.` : ''))
   ]
