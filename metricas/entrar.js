@@ -8,7 +8,7 @@ import { drawAccessories } from '/metricas/acessorios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
 import { el, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
-import { active, applyFilters, drawFilters, markAccessory } from '/metricas/filtros.js'
+import { active, applyFilters, drawFilters, mark } from '/metricas/filtros.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
@@ -35,8 +35,8 @@ const modules = {
   acessorios: { name: 'Acessórios', apps: ['piano-cascade'] }
 }
 const uses = (view, app) => !modules[view] || modules[view].apps.includes(app)
-const chosen = { view: 'uso', app: 'piano-cascade', range: 7, day: '', use: '', payer: '' }
-// The views that can be split by day, by use and by who pays.
+const chosen = { view: 'uso', app: 'piano-cascade', range: 7, day: '', use: '', payer: '', sessions: '' }
+// The views that can be split by day, by use, by who pays and by sessions.
 const filtered = ['uso', 'jornadas', 'regioes', 'acessorios']
 
 async function read(path) {
@@ -100,7 +100,7 @@ async function feedback(app) {
 
 async function load(app) {
   const [apps, saved, paths, places, subscriptions, days, sources, messages] = await Promise.all(
-    [list('links'), usage(app), usage(app + '-jornadas').then(markAccessory), usage(app + '-lugares'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
+    [list('links'), usage(app), usage(app + '-jornadas').then(mark), usage(app + '-lugares'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
   return { apps: names, app, usage: saved, paths, places, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
@@ -156,7 +156,7 @@ async function show(app = chosen.app) {
   try {
     const data = await load(app)
     // What one app has to filter by, another may not have.
-    if (app !== chosen.app) Object.assign(chosen, { day: '', use: '', payer: '' })
+    if (app !== chosen.app) Object.assign(chosen, { day: '', use: '', payer: '', sessions: '' })
     chosen.app = app
     document.getElementById('entrada').hidden = true
     panel.hidden = false

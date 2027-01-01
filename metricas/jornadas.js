@@ -174,12 +174,21 @@ function opening(events, lines, clock) {
   return box
 }
 
+const sessionsIn = (count) => `${number.format(count)} ${count === 1 ? 'sessão' : 'sessões'}`
+
+/** All of the copy and, when they are not the same, how many of them are in the period. */
+function visits({ sessoes: all, events }) {
+  if (!all) return 'Nenhuma sessão na cópia'
+  const here = events.filter(([, code]) => code === 'session_start').length
+  return sessionsIn(all) + (here < all ? `, ${here ? number.format(here) : 'nenhuma'} no período` : '')
+}
+
 export function journey(user) {
   const last = user.events.at(-1)[0]
   return opening(user.events, [
     el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
     el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...kindsOf(user), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
-    el('span', {}, 'Veio de: ' + channel(user)),
+    el('span', {}, el('strong', {}, visits(user)), ' · Veio de: ' + channel(user)),
     el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)])
 }
 
@@ -203,7 +212,7 @@ export function summary(device, missing, people) {
     people > 1 ? el('span', {}, people > missing ? `${number.format(people)} aparelhos iguais aqui, somados: ${number.format(people - missing)} já com jornada`
       : `${number.format(people)} aparelhos iguais aqui, somados`) : '',
     el('span', {}, 'Veio de: ' + (from.join(' ou ') || channel(device))),
-    el('span', {}, [sessions && `${number.format(sessions)} ${sessions === 1 ? 'sessão' : 'sessões'}`, used && duration(used) + ' de uso',
+    el('span', {}, [sessions && sessionsIn(sessions), used && duration(used) + ' de uso',
       Number.isFinite(last) && 'visto em ' + dateOf.format(last)].filter(Boolean).join(' · '))], minuteOf)
   box.classList.add('resumo')
   return box
@@ -250,6 +259,7 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
       + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. A cidade vem do endereço de internet e pode errar. '
+      + 'Uma sessão é cada vez que o app é aberto, ou retomado depois de 30 minutos parado. '
       + `Testes fora daqui: ${number.format(data.testes)}.`
       + (data.cortados ? ` Os ${number.format(data.cortados)} usuários vistos há mais tempo não couberam na cópia.` : ''))
   ]

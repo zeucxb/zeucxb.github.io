@@ -132,6 +132,7 @@ th{color:var(--muted);font-weight:500}
 .jornada summary{display:grid;gap:2px;padding:12px 0;color:var(--text);overflow-wrap:anywhere}
 .jornada summary b{font-weight:600}
 .jornada summary span{color:var(--muted);font-size:.86rem}
+.jornada summary strong{color:var(--text);font-weight:600}
 .jornada h3{font-size:.86rem;margin:6px 0 10px;color:var(--muted);font-weight:600}
 .linha{list-style:none;margin:0 0 16px 5px;padding:0;border-left:2px solid var(--line)}
 .linha li{position:relative;display:grid;grid-template-columns:auto 1fr;gap:12px;padding:5px 0 5px 16px;font-size:.92rem}
