@@ -8,7 +8,7 @@ import { drawAccessories } from '/metricas/acessorios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
 import { el, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
-import { active, applyFilters, drawFilters } from '/metricas/filtros.js'
+import { active, applyFilters, drawFilters, markAccessory } from '/metricas/filtros.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
@@ -99,11 +99,11 @@ async function feedback(app) {
 }
 
 async function load(app) {
-  const [apps, saved, paths, subscriptions, days, sources, messages] = await Promise.all(
-    [list('links'), usage(app), usage(app + '-jornadas'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
+  const [apps, saved, paths, places, subscriptions, days, sources, messages] = await Promise.all(
+    [list('links'), usage(app), usage(app + '-jornadas').then(markAccessory), usage(app + '-lugares'), usage(app + '-assinaturas'), list('links/' + app + '/dias'), list('links/' + app + '/origens'), feedback(app)])
   // Always here, even before their first click.
   const names = [...new Set(['piano-cascade', 'calculadora', ...Object.keys(apps)])]
-  return { apps: names, app, usage: saved, paths, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
+  return { apps: names, app, usage: saved, paths, places, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
 /** Who goes on the map: always from the journeys, which know who was where. */
@@ -137,7 +137,7 @@ function draw(data) {
     ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
       : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, now)
-      : chosen.view === 'regioes' ? drawRegions(usage, range, mapped(data.paths))
+      : chosen.view === 'regioes' ? drawRegions(usage, range, mapped(data.paths), data.places?.data.aparelhos)
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
       : chosen.view === 'acessorios' ? drawAccessories(usage, range, paths)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
