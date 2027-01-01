@@ -16,6 +16,8 @@ const eventNames = {
   // Both apps
   screen_slow: 'Tela lenta',
   // Piano Cascade
+  midi_connected: 'Teclado conectado', midi_disconnected: 'Teclado desconectado',
+  keyboard_tip_shown: 'Aviso de conectar o teclado exibido', keyboard_tip_closed: 'Aviso de conectar o teclado fechado',
   song_started: 'Música iniciada', song_left: 'Saiu no meio da música',
   full_version_offer_shown: 'Oferta da versão completa exibida', full_version_offer_closed: 'Oferta fechada',
   full_version_product_unavailable: 'Produto indisponível na loja', full_version_purchase_started: 'Compra iniciada',

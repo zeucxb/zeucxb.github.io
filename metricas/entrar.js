@@ -4,6 +4,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+import { drawAccessories } from '/metricas/acessorios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
 import { el, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
@@ -27,6 +28,7 @@ const appNames = { 'piano-cascade': 'Piano Cascade', calculadora: 'Calculadora R
 // in the others, they are empty.
 const modules = {
   assinaturas: { name: 'Assinaturas', apps: ['piano-cascade'] },
+  acessorios: { name: 'Acessórios', apps: ['piano-cascade'] },
   opinioes: { name: 'Opiniões', apps: ['piano-cascade', 'teste'] },
   denuncias: { name: 'Denúncias', apps: ['piano-cascade'] }
 }
@@ -119,6 +121,7 @@ function draw(data) {
       : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
+      : chosen.view === 'acessorios' ? drawAccessories(data.app, data.usage, chosen.range)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
       : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
 }
