@@ -16,6 +16,7 @@ import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
 import { drawRegions, within } from '/metricas/regioes.js'
 import { drawUsage } from '/metricas/uso.js'
+import { drawSelling } from '/metricas/venda.js'
 
 const auth = getAuth(initializeApp({
   apiKey: 'AIzaSyAZ2bS31hidjTZSGMC9JF6tLqnzhxLBRr8',
@@ -175,7 +176,7 @@ function draw(data) {
     on: { change: ({ target }) => { if (target.validity.valid) change(target.value ? action(target.value) : { from: '', to: '' }) } } }))
   const body = () => !uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
     : read.wait ? read.wait
-    : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
+    : chosen.view === 'uso' ? drawUsage(data.app, usage, range, drawSelling(data.app, covered ? journeys.paths : null))
     : chosen.view === 'jornadas' && data.paths && !covered ? drawWithoutJourneys(usage, range, devices, data.paths)
     : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, split || dates ? journeys?.now : undefined, waiting())
     : chosen.view === 'regioes' ? drawRegions(usage, range, journeys && { users: journeys.paths.data.usuarios, label: dates ? periodName() : journeys.paths.data.rotulo }, devices)

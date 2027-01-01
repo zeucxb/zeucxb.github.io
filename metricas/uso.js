@@ -16,6 +16,8 @@ const eventNames = {
   // Both apps
   screen_slow: 'Tela lenta',
   // Piano Cascade
+  subscription_offer_shown: 'Oferta da assinatura exibida', subscription_offer_closed: 'Oferta da assinatura fechada',
+  subscription_purchase_started: 'Assinatura iniciada', subscription_answer: 'Resposta da loja à assinatura',
   song_started: 'Música iniciada', song_left: 'Saiu no meio da música',
   full_version_offer_shown: 'Oferta da versão completa exibida', full_version_offer_closed: 'Oferta fechada',
   full_version_product_unavailable: 'Produto indisponível na loja', full_version_purchase_started: 'Compra iniciada',
@@ -123,7 +125,8 @@ export function todayNote({ dias: days, fuso: timeZone }) {
     + (begins ? ` Nele, o dia deste app começa às ${begins}h de Brasília.` : ''))
 }
 
-export function drawUsage(app, saved, range) {
+/** selling: the card of the selling funnel, which comes from the journeys. */
+export function drawUsage(app, saved, range, selling = '') {
   if (!saved) return [card('Uso do app', '', el('p', { class: 'nota' }, 'Os números do Analytics ainda não chegaram.'))]
   const { data, updated } = saved
   const period = data.periodos[range]
@@ -155,6 +158,7 @@ export function drawUsage(app, saved, range) {
     range === 1 ? '' : el('div', { class: 'dupla' },
       card('Usuários por dia', '', daily(points([data.diario.usuarios, data.diario.novos]), [['Usuários', blue], ['Novos', orange]], 'Usuários por dia')),
       card('Aberturas por dia', '', daily(points([data.diario.sessoes]), [['Aberturas', blue]], 'Aberturas por dia'))),
+    selling,
     el('div', { class: 'dupla' },
       card('Caminho da compra', 'Quantas vezes cada passo aconteceu', steps(purchasePath[app] || ['purchase'])),
       card('Avaliação', 'As lojas não informam se a janela apareceu nem a nota.', steps(reviews[app] || []))),
