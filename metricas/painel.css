@@ -46,18 +46,20 @@ button[aria-pressed=true]{border-color:var(--text);font-weight:600}
 .fora-de-vista{display:none}
 .total{cursor:pointer;outline:none}
 .total text{fill:#fff;font-weight:600;pointer-events:none}
-.total:focus-visible .ponto,.total:hover .ponto{fill-opacity:1;stroke:var(--text);stroke-width:2.5}
+.total:is(:focus-visible,:hover,.escolhido) .ponto{fill-opacity:1;stroke:var(--text);stroke-width:2.5}
 .estado{fill:var(--page);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
 .usado{fill:color-mix(in srgb,var(--series-1) 20%,var(--surface));cursor:pointer}
 .usado:hover,.usado:focus-visible,.usado.escolhido{fill:color-mix(in srgb,var(--series-1) 36%,var(--surface));outline:none}
 .estado.vizinho{fill:none;pointer-events:none}
 .perto-de .usado{fill:color-mix(in srgb,var(--series-1) 42%,var(--surface))}
 .perto-de .usado:is(:hover,:focus-visible,.escolhido){fill:color-mix(in srgb,var(--series-1) 60%,var(--surface))}
-.ponto{fill:var(--series-2);fill-opacity:.85;stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer}
-.vago{fill-opacity:.35;stroke:var(--series-2);stroke-dasharray:3 2}
-.sem-jornada{fill:var(--surface);stroke:var(--series-2)}
-.total .sem-jornada+text{fill:var(--text)}
-.ponto:hover,.ponto:focus-visible,.ponto.escolhido{fill-opacity:1;stroke:var(--text);stroke-width:2.5;outline:none}
+.ponto{fill:#1a7f45;stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer}
+.vago{stroke-dasharray:3 2}
+.espera{fill:#f5c518}
+.total .espera+text{fill:#191919}
+.cores{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;font-size:.9rem}
+.cores span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;background:#1a7f45}
+.cores .amarela::before{background:#f5c518}
 .cartao h3{font-size:.95rem;margin:12px 0 0;outline:none}
 .fora{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .alerta{margin:0;padding:12px 16px;border:1px solid var(--series-2);border-radius:12px;background:var(--surface)}

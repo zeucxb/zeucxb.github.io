@@ -149,7 +149,7 @@ def others():
         for other in set(result['outros']) & set(shapes):
             del result['outros'][other]
         boxes = {key: shape.box() for key, shape in shapes.items()}
-        centers = collections.defaultdict(list)
+        centers, inside = collections.defaultdict(list), collections.defaultdict(collections.Counter)
         for row in cities[country]:
             x, y = point(float(row[5]), float(row[4]))
             state = next((key for key, (x0, y0, x1, y1) in boxes.items() if x0 <= x <= x1 and y0 <= y <= y1 and shapes[key].has(x, y)), None)
@@ -158,11 +158,17 @@ def others():
                 state = min(shapes, key=lambda key: min(math.dist((x, y), p) for r in shapes[key].rings for p in r))
             region = regions.get(f'{country}.{row[10]}', '')
             centers[region].append((x, y))
+            inside[plain(region)][state] += 1
             known = [row[1], state or '', *spot(x, y), plain(region)]
             for name in {plain(row[1]), plain(row[2])} - {''}:
                 same = result['cidades'].setdefault(name, [])
                 if all(known[1:2] != other[1:2] for other in same):
                     same.append(known)
+        # Some states carry the name of the larger region they are in, like Varese with Lombardy.
+        for region, states_in in inside.items():
+            key, most = states_in.most_common(1)[0]
+            if region in result['outros'] and (result['outros'][region] != key or most < .8 * sum(states_in.values())):
+                del result['outros'][region]
         for region, places in centers.items():
             if plain(region):
                 result['regioes'][plain(region)] = [region, *spot(*(sum(axis) / len(places) for axis in zip(*places)))]
