@@ -21,8 +21,9 @@ function load(name) {
 const plain = (text) => (text || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 const people = (total) => `${number.format(total)} ${total === 1 ? 'aparelho' : 'aparelhos'}`
 const own = (object, key) => Object.hasOwn(object, key) ? object[key] : undefined
-/** How many, with a word when the Analytics counted them but there is no journey to open. */
-const size = ({ users, total }) => users.length ? people(users.length) : people(total) + ', sem jornada para abrir'
+/** How many have a journey to open, and how many only the Analytics saw. */
+const size = ({ users, waiting = 0 }) => [users.length || !waiting ? `${people(users.length)} com jornada` : '',
+  waiting ? `${users.length ? number.format(waiting) : people(waiting)} só no Analytics` : ''].filter(Boolean).join(' e ')
 const group = (list, keyOf) => {
   const found = new Map()
   for (const item of list) {
@@ -67,14 +68,27 @@ function placesOf({ estados: states, cidades: cities }) {
     .filter(({ code }) => code), ({ code }) => code)
 }
 
+/** One { user, code, estado, cidade } for each place where the device was in the period, as the Analytics counts them. */
+export function visits(user) {
+  const first = user.eventos[0][0], last = user.eventos.at(-1)[0]
+  const seen = (user.lugares || []).filter(([, , , from, to]) => from <= last && to >= first)
+    .map(([pais, estado, cidade]) => ({ user, code: countryCode(pais) || '', estado, cidade }))
+  const all = seen.length ? seen : [{ user, code: countryCode(user.pais) || '', estado: user.estado, cidade: user.cidade }]
+  // An event without the city says nothing more when another one in the same state has it.
+  return all.filter((one) => one.cidade || !all.some((other) => other !== one && other.code === one.code && (one.estado ? other.estado === one.estado && other.cidade : other.estado)))
+}
+const unique = (list) => [...new Set(list.map(({ user }) => user))]
+const sum = (list = []) => list.reduce((all, { total }) => all + total, 0)
+
 function build(users, world, totalsOf) {
   const list = el('div', { class: 'jornadas' })
   const title = el('h3', { role: 'status' }, '')
-  const why = el('p', { class: 'nota', hidden: true }, 'O Analytics contou o uso, mas a jornada não está na cópia diária: o dia de hoje só chega amanhã, '
-    + 'e os dias de antes de a exportação ser ligada não têm jornada.')
+  const why = el('p', { class: 'nota', hidden: true }, 'Os amarelos já aparecem no Analytics, mas a jornada ainda não chegou. O dia de hoje chega na cópia de amanhã e aí fica verde. '
+    + 'Uso de antes de a cópia diária ser ligada não tem jornada e continua amarelo.')
   const svg = el('svg', { role: 'group', 'aria-label': 'Mapa-múndi' })
   const far = el('g'), close = el('g', { class: 'perto-de' }), dots = el('g'), totals = el('g')
-  const sized = []
+  const sized = [], without = [], details = []
+  let joined = 0, closeMarks = []
   let view = whole, unit = 10, moved = false
 
   const show = () => {
@@ -94,10 +108,42 @@ function build(users, world, totalsOf) {
     const all = w >= whole.w * 0.99 || h >= whole.h * 0.99
     back.hidden = all
     svg.classList.toggle('perto', !all)
-    for (const [dot, size, text] of sized) {
+    if (!isFar && Math.abs(joined / unit - 1) > 0.02) join()
+    for (const [dot, size, text, x, aside] of isFar ? sized : closeMarks) {
       dot.setAttribute('r', size * unit)
-      if (text) text.setAttribute('font-size', 12 * unit)
+      dot.setAttribute('cx', x + aside * unit)
+      text.setAttribute('x', x + aside * unit)
+      text.setAttribute('font-size', 12 * unit)
     }
+  }
+  /** The cities that would cover each other at this distance become one dot, with the sum. They part as one gets nearer. */
+  function join() {
+    joined = unit
+    closeMarks = []
+    const groups = []
+    for (const spot of details) {
+      const close = groups.find(([{ spot: { x, y } }]) => Math.hypot(x - spot.spot.x, y - spot.spot.y) < 32 * unit)
+      if (close) close.push(spot)
+      else groups.push([spot])
+    }
+    dots.replaceChildren(...groups.reverse().map((those) => {
+      const [{ spot, name }] = those
+      const found = those.length === 1 ? those[0] : {
+        name: `${name} e mais ${those.length - 1} ${those.length === 2 ? 'lugar' : 'lugares'} perto`,
+        users: [...new Set(those.flatMap(({ users }) => users))], waiting: those.reduce((all, { waiting }) => all + waiting, 0)
+      }
+      const mark = el('g', { class: 'total' }, ...marks(found, spot.x, spot.y, those.every((one) => one.spot.vague), closeMarks))
+      return button(mark, `${found.name}: ${size(found)}`, () => {
+        pick(found, mark)
+        if (those.length === 1) return
+        const xs = those.map((one) => one.spot.x), ys = those.map((one) => one.spot.y)
+        const x = Math.min(...xs), y = Math.min(...ys), width = Math.max(...xs) - x, height = Math.max(...ys) - y
+        // Always nearer than before, with room around for the dots.
+        const w = Math.min(Math.max(width, height * svg.clientWidth / svg.clientHeight) * 1.6, view.w / 2)
+        view = { x: x + width / 2 - w / 2, y: y + height / 2 - w * view.h / view.w / 2, w, h: w * view.h / view.w }
+        show()
+      })
+    }))
   }
   /** Nearer or farther, keeping what is under the finger in place. */
   const zoom = (times, at) => {
@@ -122,7 +168,7 @@ function build(users, world, totalsOf) {
     for (const node of svg.querySelectorAll('.escolhido')) node.classList.remove('escolhido')
     from?.classList.add('escolhido')
     title.textContent = place ? `${place.name}: ${size(place)}` : ''
-    why.hidden = !place || place.users.length > 0
+    why.hidden = !place?.waiting
     const found = (place?.users || []).map((user) => journey({ ...user, events: user.eventos }))
     list.replaceChildren(...found)
     if (found.length === 1) found[0].open = true
@@ -140,27 +186,41 @@ function build(users, world, totalsOf) {
   const back = el('button', { hidden: true, on: { click: () => { view = whole; show(); pick(null) } } }, 'Ver o mundo todo')
 
   const counted = totalsOf ? placesOf(totalsOf) : new Map()
-  const countries = group(users, (user) => countryCode(user.pais) || '')
+  const totalOf = new Map(totalsOf?.paises)
+  const countries = group(users.flatMap(visits), ({ code }) => code)
   const nowhere = countries.get('')
   countries.delete('')
   for (const code of counted.keys()) if (!countries.has(code)) countries.set(code, [])
-  const totalOf = (list = []) => list.reduce((all, { total }) => all + total, 0)
   for (const code of Object.keys(world)) if (!countries.has(code)) far.append(el('path', { d: world[code][0], class: 'estado' }))
-  for (const place of [...countries].map(([code, those]) => ({ code, name: names.of(code), users: those, total: those.length || totalOf(counted.get(code)) })).sort((a, b) => b.total - a.total)) {
+  /** The green dot of the journeys and, beside it, the yellow one of what still has none, each with how many it stands for. */
+  const marks = ({ users: those, waiting }, x, y, vague, into = sized) => {
+    const radius = (total) => Math.min(20, 8 + 1.5 * Math.sqrt(total) + 2 * (String(total).length - 1))
+    const shown = [[those.length, vague ? 'ponto vago' : 'ponto'], [waiting, 'ponto espera']].filter(([total]) => total)
+    let edge = 0
+    return shown.flatMap(([total, kind], i) => {
+      const r = radius(total), dx = i ? edge + r - 2 : 0
+      edge = dx + r
+      const dot = el('circle', { cy: y, class: kind })
+      const text = el('text', { y, 'text-anchor': 'middle', dy: '.35em' }, number.format(total))
+      into.push([dot, r, text, x, dx])
+      return [dot, text]
+    })
+  }
+  const places = [...countries].map(([code, those]) => {
+    const list = unique(those)
+    return { code, name: names.of(code), those, users: list, waiting: Math.max(0, (totalOf.get(code) ?? sum(counted.get(code))) - list.length) }
+  })
+  for (const place of places.sort((a, b) => b.users.length + b.waiting - a.users.length - a.waiting)) {
     const outline = own(world, place.code)
     if (!outline) { // Not even a tiny country is missing today; if one is, its journeys still open.
-      (countries.without ??= []).push(place)
+      without.push(place)
       continue
     }
     const label = `${place.name}: ${size(place)}`
-    const kind = place.users.length ? 'ponto' : 'ponto sem-jornada'
     const shape = el('path', { d: outline[0], class: 'estado usado' })
     const open = () => { fit(mainland(shape, outline), 60); pick(place, shape) }
     far.append(button(shape, label, open))
-    const dot = el('circle', { cx: outline[1], cy: outline[2], class: kind })
-    const text = el('text', { x: outline[1], y: outline[2], 'text-anchor': 'middle', dy: '.35em' }, number.format(place.total))
-    sized.push([dot, Math.min(20, 9 + 1.5 * Math.sqrt(place.total)), text])
-    totals.prepend(button(el('g', { class: 'total' }, dot, text), label, open))
+    totals.append(button(el('g', { class: 'total' }, ...marks(place, outline[1], outline[2])), label, open))
     load(place.code).then((country) => detail(place, country, outline)).catch(() => {
       // The country itself still opens its journeys.
       note.textContent = 'Não deu para carregar as cidades de alguns países. Recarregue a página para tentar de novo.'
@@ -175,34 +235,49 @@ function build(users, world, totalsOf) {
     return box
   }
   function detail(place, country, outline) {
-    const spots = group(place.users.map((user) => ({ user, spot: spotOf(user, place.code, country, outline) })), ({ spot }) => spot.key)
-    const inState = group([...spots.values()].flat(), ({ spot }) => spot.state)
-    // The places the totals know and no journey does.
-    const empty = group((counted.get(place.code) || []).map((row) => ({ row, spot: spotOf(row, place.code, country, outline) }))
-      .filter(({ spot }) => !spots.has(spot.key)), ({ spot }) => spot.key)
-    const emptyState = group([...empty.values()].flat(), ({ spot }) => spot.state)
+    const at = (one) => spotOf({ estado: one.estado, cidade: one.cidade }, place.code, country, outline)
+    const seen = place.those.map((one) => ({ ...one, spot: at(one) }))
+    const rows = (counted.get(place.code) || []).map((row) => ({ ...row, spot: at(row) }))
+    const stateRows = (totalsOf?.estados || []).filter(([code, estado]) => code === place.code && estado)
+      .map(([, estado, total]) => ({ total, state: at({ estado }).state }))
+    const bySpot = group(seen, ({ spot }) => spot.key), byState = group(seen, ({ spot }) => spot.state)
+    const rowsBySpot = group(rows, ({ spot }) => spot.key)
+    const spots = [...new Set([...bySpot.keys(), ...rowsBySpot.keys()])].map((key) => {
+      const those = bySpot.get(key) || [], counts = rowsBySpot.get(key) || []
+      const spot = (those[0] || counts[0]).spot
+      // Without the city, whoever is already in another city of the state is not missing.
+      const known = spot.vague && spot.state ? unique(byState.get(spot.state) || []) : unique(those)
+      return { spot, name: spot.name, users: unique(those), waiting: Math.max(0, sum(counts) - known.length) }
+    }).filter((found) => found.users.length || found.waiting)
     for (const [key, [name, path]] of Object.entries(country.estados)) {
-      const those = (inState.get(key) || []).map(({ user }) => user)
-      const found = { name, users: those, total: those.length || totalOf(emptyState.get(key)?.map(({ row }) => row)) }
-      const shape = el('path', { d: path, class: found.total ? 'estado usado' : 'estado vizinho' })
-      close.append(found.total ? button(shape, `${name}: ${size(found)}`, () => { fit(mainland(shape, [path]), 30); pick(found, shape) }) : shape)
+      const those = unique(byState.get(key) || []), counts = stateRows.filter(({ state }) => state === key)
+      const waiting = counts.length ? Math.max(0, sum(counts) - those.length)
+        : spots.filter(({ spot }) => spot.state === key).reduce((all, found) => all + found.waiting, 0)
+      const found = { name, users: those, waiting }
+      const lit = those.length || waiting || counts.length
+      const shape = el('path', { d: path, class: lit ? 'estado usado' : 'estado vizinho' })
+      close.append(lit ? button(shape, `${name}: ${size(found)}`, () => { fit(mainland(shape, [path]), 30); pick(found, shape) }) : shape)
     }
-    // The smaller ones on top, so none is hidden, and the ones that open something above the others.
-    const all = [...[...empty.values()].map((those) => ({ spot: those[0].spot, users: [], total: totalOf(those.map(({ row }) => row)) })),
-      ...[...spots.values()].map((those) => ({ spot: those[0].spot, users: those.map(({ user }) => user), total: those.length }))]
-    for (const found of all.sort((a, b) => Boolean(a.users.length) - Boolean(b.users.length) || b.total - a.total)) {
-      const { name, x, y, vague } = found.spot
-      found.name = name
-      const dot = el('circle', { cx: x, cy: y, class: !found.users.length ? 'ponto sem-jornada' : vague ? 'ponto vago' : 'ponto' })
-      sized.push([dot, Math.min(18, 6 + 2 * Math.sqrt(found.total))])
-      dots.append(button(dot, `${name}: ${size(found)}`, () => pick(found, dot)))
-    }
+    // The larger first: they give the name when dots join.
+    details.push(...spots)
+    details.sort((a, b) => b.users.length + b.waiting - a.users.length - a.waiting)
+    joined = 0
     show()
   }
 
   // The wheel only holds the page while there is something to bring nearer or take away.
-  svg.addEventListener('wheel', (event) => { if (zoom(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.005), { x: event.clientX, y: event.clientY })) event.preventDefault() }, { passive: false })
+  svg.addEventListener('wheel', (event) => { if (zoom(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * (event.ctrlKey ? 0.02 : 0.005)), { x: event.clientX, y: event.clientY })) event.preventDefault() }, { passive: false })
+  // Two fingers are always for the map, even while one still scrolls the page.
+  for (const name of ['touchstart', 'touchmove']) svg.addEventListener(name, (event) => { if (event.touches.length > 1) event.preventDefault() }, { passive: false })
   const fingers = new Map()
+  // Safari on the Mac tells the pinch of the trackpad in its own way.
+  let scale = 1
+  svg.addEventListener('gesturestart', (event) => { event.preventDefault(); scale = 1 })
+  svg.addEventListener('gesturechange', (event) => {
+    event.preventDefault()
+    if (!fingers.size) zoom(scale / event.scale, { x: event.clientX, y: event.clientY })
+    scale = event.scale
+  })
   svg.addEventListener('pointerdown', (event) => {
     if (!fingers.size) moved = false
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY, start: { x: event.clientX, y: event.clientY } })
@@ -231,8 +306,10 @@ function build(users, world, totalsOf) {
   svg.append(far, close, dots, totals)
   new ResizeObserver(show).observe(svg)
   const note = el('p', { class: 'nota', role: 'status' }, '')
-  const loose = [...(countries.without || []), ...(nowhere ? [{ name: 'Sem lugar identificado', users: nowhere }] : [])]
+  const loose = [...without, ...(nowhere ? [{ name: 'Sem lugar identificado', users: unique(nowhere) }] : [])]
   return [
+    el('p', { class: 'cores' }, el('span', { class: 'verde' }, `Com jornada (${number.format(users.length)})`),
+      totalsOf ? el('span', { class: 'amarela' }, `Só no Analytics, fica verde quando a jornada chegar (${number.format(places.reduce((all, { waiting }) => all + waiting, 0))})`) : ''),
     el('div', { class: 'mapa' }, svg, el('div', { class: 'zoom' }, back,
       el('button', { 'aria-label': 'Aproximar', on: { click: () => zoom(0.5) } }, '+'), el('button', { 'aria-label': 'Afastar', on: { click: () => zoom(2) } }, '−'))),
     note,
@@ -252,7 +329,7 @@ export function drawMap(mapped, totals) {
     load('mundo').then((world) => box.replaceChildren(...build(users, world, totals)))
       .catch(() => box.replaceChildren(el('p', { class: 'nota' }, 'Não deu para carregar o mapa. Recarregue a página.')))
   }
-  return card('Mapa', `${people(users.length)} com jornada. ${label}. Toque em um país aceso, em um estado ou em um ponto para ver as jornadas de lá. `
-    + 'Aproxime com a roda do mouse, com dois dedos ou com o botão +. Cada aparelho fica no último lugar em que apareceu, e o ponto marca a cidade, não o endereço.'
-    + (totals ? ' Os pontos vazados são lugares que o Analytics contou, mas sem jornada para abrir.' : ''), box)
+  return card('Mapa', `${label}. Toque em um país aceso, em um estado ou em um ponto para ver as jornadas de lá. `
+    + 'Aproxime com a roda do mouse, com dois dedos ou com o botão +. O número é de aparelhos, e quem usou em dois lugares aparece nos dois. O ponto marca a cidade, não o endereço.'
+    + (totals ? '' : ' Com filtro, só entram as jornadas.'), box)
 }
