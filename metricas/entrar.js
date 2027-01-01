@@ -8,9 +8,11 @@ import { drawAccessories } from '/metricas/acessorios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
 import { el, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
+import { active, applyFilters, drawFilters } from '/metricas/filtros.js'
 import { drawJourneys } from '/metricas/jornadas.js'
 import { drawLinks } from '/metricas/links.js'
 import { drawFeedback } from '/metricas/opinioes.js'
+import { drawRegions } from '/metricas/regioes.js'
 import { drawUsage } from '/metricas/uso.js'
 
 const auth = getAuth(initializeApp({
@@ -33,7 +35,9 @@ const modules = {
   acessorios: { name: 'Acessórios', apps: ['piano-cascade'] }
 }
 const uses = (view, app) => !modules[view] || modules[view].apps.includes(app)
-const chosen = { view: 'uso', app: 'piano-cascade', range: 7 }
+const chosen = { view: 'uso', app: 'piano-cascade', range: 7, day: '', use: '', payer: '' }
+// The views that can be split by day, by use and by who pays.
+const filtered = ['uso', 'jornadas', 'regioes', 'acessorios']
 
 async function read(path) {
   const headers = { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }
@@ -103,10 +107,15 @@ async function load(app) {
 }
 
 function draw(data) {
+  const filters = filtered.includes(chosen.view) && uses(chosen.view, data.app)
+  // The filters come from the journeys: without them, there is nothing to split.
+  const { usage, paths, range, now } = filters && data.paths && active(chosen)
+    ? applyFilters(data.paths, chosen, data.usage?.data.moeda) : { usage: data.usage, paths: data.paths, range: chosen.range }
   const pick = (options, field) => options.map(([value, name]) => el('button', {
-    'aria-pressed': String(chosen[field] === value),
+    'aria-pressed': String(chosen[field] === value && !(field === 'range' && filters && chosen.day)),
     class: field === 'view' && !uses(value, data.app) ? 'sem-uso' : null,
-    on: { click: () => { chosen[field] = value; draw(data) } }
+    // A chosen day is its own period.
+    on: { click: () => { chosen[field] = value; if (field === 'range') chosen.day = ''; draw(data) } }
   }, name))
   panel.replaceChildren(
     el('header', { class: 'topo' }, el('h1', {}, 'Métricas'),
@@ -115,13 +124,15 @@ function draw(data) {
       el('button', { on: { click: () => show(data.app) } }, 'Atualizar'), el('button', { on: { click: () => signOut(auth) } }, 'Sair')),
     el('p', { class: 'nota', role: 'status', 'data-erro': '' }),
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
-      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
+      el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['regioes', 'Regiões'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
       el('div', {}, ...pick([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], 'range'))),
+    ...(filters ? drawFilters(data.paths, chosen, (values) => { Object.assign(chosen, values); draw(data) }) : []),
     ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
-      : chosen.view === 'uso' ? drawUsage(data.app, data.usage, chosen.range)
-      : chosen.view === 'jornadas' ? drawJourneys(data.app, data.paths, chosen.range, data.links.days)
+      : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
+      : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, now)
+      : chosen.view === 'regioes' ? drawRegions(usage, range)
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
-      : chosen.view === 'acessorios' ? drawAccessories(data.usage, chosen.range, data.paths)
+      : chosen.view === 'acessorios' ? drawAccessories(usage, range, paths)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)
       : chosen.view === 'denuncias' ? drawReports(reviews[data.app]) : drawFeedback(data.messages, chosen.range, data.usage?.data)))
 }
@@ -137,6 +148,8 @@ function ask(message) {
 async function show(app = chosen.app) {
   try {
     const data = await load(app)
+    // What one app has to filter by, another may not have.
+    if (app !== chosen.app) Object.assign(chosen, { day: '', use: '', payer: '' })
     chosen.app = app
     document.getElementById('entrada').hidden = true
     panel.hidden = false

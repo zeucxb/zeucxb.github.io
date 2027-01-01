@@ -136,14 +136,14 @@ export function drawUsage(app, saved, range) {
   const [users, fresh, sessions] = period.agora
   const [oldUsers, oldFresh, oldSessions] = period.antes
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: data.moeda })
-  const late = Date.now() - updated > 4 * 36e5
+  const late = !data.rotulo && Date.now() - updated > 4 * 36e5
   return [
     late ? el('p', { class: 'alerta', role: 'status' }, 'A cópia do Analytics está atrasada. Os números abaixo podem estar velhos.') : '',
-    el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
+    el('section', { class: 'numeros', 'aria-label': data.rotulo || `Últimos ${range} dias` },
       tile('Usuários', users, change(users, oldUsers, range)),
       tile('Novos usuários', fresh, change(fresh, oldFresh, range)),
       tile('Aberturas', sessions, change(sessions, oldSessions, range)),
-      tile('Compras', times.purchase), tile('Receita', money.format(sales(data.receita)))),
+      tile('Compras', times.purchase), tile('Receita', data.receita ? money.format(sales(data.receita)) : '—', data.receita ? '' : 'não dá para separar por filtro')),
     el('div', { class: 'dupla' },
       card('Usuários por dia', '', daily(points([data.diario.usuarios, data.diario.novos]), [['Usuários', blue], ['Novos', orange]], 'Usuários por dia')),
       card('Aberturas por dia', '', daily(points([data.diario.sessoes]), [['Aberturas', blue]], 'Aberturas por dia'))),
@@ -157,7 +157,7 @@ export function drawUsage(app, saved, range) {
         bars(period.versoes.slice(0, 8).map(([platform, version, people]) => [`${known(version, 'Não identificada')} · ${platform}`, people]))),
       card('País', 'Usuários', bars(countries(period.paises)))),
     testsCard(period.testes, range),
-    el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
+    data.rotulo ? '' : el('p', { class: 'nota' }, `Copiado do Google Analytics em ${new Date(updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
       + 'A cópia é de hora em hora, mas o Analytics pode levar um dia ou mais para fechar os números, então hoje e ontem ainda sobem.')
   ]
 }

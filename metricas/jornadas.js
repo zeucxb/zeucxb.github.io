@@ -2,6 +2,7 @@
 // private repository of Piano Cascade. Names and details come from outside: only as text.
 import { bars, card, el, number, sourceNames, table, tile } from '/metricas/comum.js'
 import { lastDays } from '/metricas/links.js'
+import { stateName } from '/metricas/regioes.js'
 import { eventName } from '/metricas/uso.js'
 
 const zone = { timeZone: 'America/Sao_Paulo' }
@@ -39,14 +40,18 @@ const filters = {
 
 let countryCodes
 /** The export brings the country in English. */
-function country(name) {
-  if (!name) return 'País não identificado'
+export function countryCode(name) {
   if (!countryCodes) {
     const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
     const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
     countryCodes = new Map(letters.flatMap((a) => letters.map((b) => [english.of(a + b), a + b])))
   }
-  const code = countryCodes.get(name)
+  return countryCodes.get(name)
+}
+
+function country(name) {
+  if (!name) return 'País não identificado'
+  const code = countryCode(name)
   return code ? new Intl.DisplayNames('pt-BR', { type: 'region' }).of(code) : name
 }
 
@@ -61,11 +66,11 @@ export function channel({ origem: [source, medium, campaign] = [], plataforma })
 }
 
 /** Of who arrived in the period, how many did each thing, in any order. */
-function funnel(app, users, days, range) {
+function funnel(app, users, days, range, now) {
   const fresh = users.filter((user) => did(user, ['first_open']))
   const steps = [...(uses[app] || []), ['Viram a oferta', offers], ['Começaram a compra', starts], ['Compraram', sales]]
   const percent = (count) => fresh.length ? ` (${Math.round(count / fresh.length * 100)}%)` : ''
-  const clicks = lastDays(days, range).reduce((all, { values }) => all + values[1], 0)
+  const clicks = lastDays(days, range, now).reduce((all, { values }) => all + values[1], 0)
   return card('Funil de quem chegou no período', 'Quantos usuários novos fizeram cada coisa, em qualquer ordem. '
     + 'As pessoas no link não são as mesmas: muitos não instalam, e outros chegam direto pela loja.',
   bars([['Pessoas no link da loja', clicks], ['Abriram o app pela primeira vez', fresh.length], ...steps.map(([name, codes]) => {
@@ -146,7 +151,7 @@ function journey(user) {
   const last = user.events.at(-1)[0]
   const box = el('details', { class: 'jornada' }, el('summary', {},
     el('b', {}, [user.aparelho, systems[user.plataforma] || user.plataforma].filter(Boolean)[0] || 'Aparelho não identificado'),
-    el('span', {}, [country(user.pais), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
+    el('span', {}, [[user.cidade, stateName(countryCode(user.pais), user.estado), country(user.pais)].filter(Boolean).join(', '), ...(user.tipos || []), user.versao && 'versão ' + user.versao, 'código ' + user.id.slice(0, 6)].filter(Boolean).join(' · ')),
     el('span', {}, 'Veio de: ' + channel(user)),
     el('span', {}, `Visto em ${momentOf.format(last)} · parou em: ${eventName(stoppedAt(user.events))}`)))
   // Drawn only when opened: there can be thousands of lines.
@@ -186,17 +191,17 @@ export function drawJourneys(app, saved, range, days, now = Date.now()) {
   const late = now - Date.parse(data.ate + 'T00:00:00-03:00') > 4 * 864e5
   return [
     late ? el('p', { class: 'alerta', role: 'status' }, 'O Google Analytics não manda dias novos há algum tempo. Confira a exportação para o BigQuery.') : '',
-    el('section', { class: 'numeros', 'aria-label': `Últimos ${range} dias` },
+    el('section', { class: 'numeros', 'aria-label': data.rotulo || `Últimos ${range} dias` },
       tile('Usuários', users.length), tile('Viram a oferta', count((user) => did(user, offers))),
       tile('Começaram a compra', count((user) => did(user, starts))), tile('Compraram', count((user) => did(user, sales)))),
-    funnel(app, users, days, range),
+    funnel(app, users, days, range, now),
     channels(app, users),
     card('Onde pararam', 'A última coisa que cada usuário fez no período',
       bars([...stops].sort((a, b) => b[1] - a[1]).slice(0, 10))),
     failures((data.falhas || []).filter(([at]) => now - at < range * 864e5), new Set(users.map((user) => user.id))),
     el('section', { class: 'cartao' }, el('div', { class: 'titulo' }, el('h2', {}, 'Linha do tempo por usuário'), picker), result, list, more),
     el('p', { class: 'nota' }, `Dados até ${data.ate.split('-').reverse().join('/')}, copiados em ${momentOf.format(updated)}. O dia de hoje só aparece amanhã, `
-      + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. '
+      + 'e o histórico guarda até 60 dias. Um usuário é uma instalação do app, sem nome nem e-mail: quem reinstala conta de novo. A cidade vem do endereço de internet e pode errar. '
       + `Testes fora daqui: ${number.format(data.testes)}.`
       + (data.cortados ? ` Os ${number.format(data.cortados)} usuários vistos há mais tempo não couberam na cópia.` : ''))
   ]
