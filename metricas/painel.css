@@ -39,6 +39,17 @@ button[aria-pressed=true]{border-color:var(--text);font-weight:600}
 .filtros label{display:grid;gap:4px;color:var(--muted);font-size:.86rem}
 .filtros :is(select,input){color:var(--text);font-size:1rem}
 .filtros :disabled{opacity:.55;border-style:dashed;cursor:default}
+.mapa{position:relative;margin:12px 0}
+.mapa svg{display:block;width:100%;aspect-ratio:1;max-height:min(74vh,620px);touch-action:manipulation}
+.mapa button{position:absolute;top:0;right:0}
+.estado{fill:var(--page);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.usado{fill:color-mix(in srgb,var(--series-1) 20%,var(--surface));cursor:pointer}
+.usado:hover,.usado:focus-visible,.usado.escolhido{fill:color-mix(in srgb,var(--series-1) 36%,var(--surface));outline:none}
+.ponto{fill:var(--series-2);fill-opacity:.85;stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer}
+.vago{fill-opacity:.35;stroke:var(--series-2);stroke-dasharray:3 2}
+.ponto:hover,.ponto:focus-visible,.ponto.escolhido{fill-opacity:1;stroke:var(--text);stroke-width:2.5;outline:none}
+.cartao h3{font-size:.95rem;margin:12px 0 0;outline:none}
+.fora{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .alerta{margin:0;padding:12px 16px;border:1px solid var(--series-2);border-radius:12px;background:var(--surface)}
 .eventos{margin-top:14px}
 .eventos td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:150px}

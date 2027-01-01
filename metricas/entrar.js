@@ -106,6 +106,13 @@ async function load(app) {
   return { apps: names, app, usage: saved, paths, subscriptions, messages, links: { total: apps[app] || {}, days, sources } }
 }
 
+/** Who goes on the map: always from the journeys, which know who was where. */
+function mapped(paths) {
+  if (!paths) return null
+  const { usuarios: users, rotulo: label } = applyFilters(paths, chosen).paths.data
+  return { users, label }
+}
+
 function draw(data) {
   const filters = filtered.includes(chosen.view) && uses(chosen.view, data.app)
   // The filters come from the journeys: without them, there is nothing to split.
@@ -130,7 +137,7 @@ function draw(data) {
     ...(!uses(chosen.view, data.app) ? unused(modules[chosen.view].name)
       : chosen.view === 'uso' ? drawUsage(data.app, usage, range)
       : chosen.view === 'jornadas' ? drawJourneys(data.app, paths, range, data.links.days, now)
-      : chosen.view === 'regioes' ? drawRegions(usage, range)
+      : chosen.view === 'regioes' ? drawRegions(usage, range, mapped(data.paths))
       : chosen.view === 'assinaturas' ? drawSubscriptions(data.subscriptions, chosen.range)
       : chosen.view === 'acessorios' ? drawAccessories(usage, range, paths)
       : chosen.view === 'links' ? drawLinks(data.links, chosen.range)

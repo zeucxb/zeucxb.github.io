@@ -4,7 +4,7 @@ export const number = new Intl.NumberFormat('pt-BR')
 
 export function el(tag, options = {}, ...children) {
   const { on = {}, ...attributes } = options
-  const svg = ['svg', 'g', 'path', 'line', 'text', 'rect', 'circle'].includes(tag)
+  const svg = ['svg', 'g', 'path', 'line', 'text', 'rect', 'circle', 'title'].includes(tag)
   const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag)
   for (const [name, value] of Object.entries(attributes)) {
     if (value !== false && value != null) node.setAttribute(name, value === true ? '' : value)
