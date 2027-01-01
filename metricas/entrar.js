@@ -7,6 +7,7 @@ import {
 import { drawAccessories } from '/metricas/acessorios.js'
 import { drawAds } from '/metricas/anuncios.js'
 import { drawSubscriptions } from '/metricas/assinaturas.js'
+import { drawCalendar } from '/metricas/calendario.js'
 import { dayIn, daysBetween, el, periodName, plusDays, setPeriod, unused } from '/metricas/comum.js'
 import { drawReports } from '/metricas/denuncias.js'
 import { active, applyFilters, copyDays, drawFilters, mark } from '/metricas/filtros.js'
@@ -192,10 +193,12 @@ function draw(data) {
     el('nav', { class: 'escolhas', 'aria-label': 'O que ver' },
       el('div', {}, ...pick([['uso', 'Uso do app'], ['jornadas', 'Jornadas'], ['regioes', 'Regiões'], ['links', 'Cliques nos links'], ...Object.entries(modules).map(([view, { name }]) => [view, name])], 'view')),
       el('div', {}, today, el('button', { 'aria-pressed': String(from === yesterday && to === yesterday), on: { click: () => change({ from: yesterday, to: yesterday }) } }, 'Ontem'), ...others)),
-    el('div', { class: 'filtros', role: 'group', 'aria-label': 'Período no calendário' },
+    el('div', { class: 'periodo' }, drawCalendar({ from: from || plusDays(last, 1 - range), to: to || last, last }, (start, end) => change({ from: start, to: end })),
+      el('div', { class: 'filtros', role: 'group', 'aria-label': 'Datas do período' },
       // One date alone is one day. The other one then makes it longer.
       date('De', from, (day) => ({ from: day, to: !to || from === to || to < day ? day : to })),
-      date('Até', to, (day) => ({ from: !from || from > day ? day : from, to: day }))),
+      date('Até', to, (day) => ({ from: !from || from > day ? day : from, to: day })),
+      el('p', { class: 'nota' }, 'Toque em um dia ou arraste para o lado sobre vários. Para um período de mais de um mês, use De e Até.'))),
     ...(filters ? drawFilters(data.paths, chosen, covered, change) : []),
     ...body())
 }

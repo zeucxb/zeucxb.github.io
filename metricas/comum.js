@@ -128,7 +128,7 @@ function plot(box, points, series, label, money) {
   const tip = el('div', { class: 'dica', hidden: true })
   const hide = () => { tip.hidden = true }
   points.forEach((p, i) => {
-    const lines = series.map(([name], k) => `${show.format(p.values[k])} ${name.toLowerCase()}`)
+    const lines = series.map(([name], k) => `${p.values[k] == null ? '—' : show.format(p.values[k])} ${name.toLowerCase()}`)
     const point = () => {
       tip.replaceChildren(el('b', {}, shortDay(p.day)), ...lines.map((line) => el('div', {}, line)))
       tip.hidden = false
@@ -143,11 +143,8 @@ function plot(box, points, series, label, money) {
   box.replaceChildren(svg, tip)
 }
 
-/** Chart by day with its legend and its table. It follows the width of the page. One day alone is only its numbers. */
-export function daily(points, series, label, money) {
-  if (points.length === 1) {
-    return el('div', { class: 'numeros' }, ...series.map(([name], k) => tile(name, money ? money.format(points[0].values[k]) : points[0].values[k])))
-  }
+/** Chart by day with its legend. It follows the width of the page. */
+export function chart(points, series, label, money) {
   const box = el('div', { class: 'grafico' })
   let seen = 0
   new ResizeObserver(() => {
@@ -155,10 +152,17 @@ export function daily(points, series, label, money) {
     seen = box.clientWidth
     plot(box, points, series, label, money)
   }).observe(box)
-  return el('div', {},
-    series.length > 1 ? el('div', { class: 'legenda' }, ...series.map(([name, color]) =>
-      el('span', {}, el('i', { style: 'background:' + color }), name))) : '',
-    box, el('details', {}, el('summary', {}, 'Ver em tabela'), table(['Dia', ...series.map(([name]) => name)],
+  return el('div', {}, series.length > 1 ? el('div', { class: 'legenda' }, ...series.map(([name, color]) =>
+    el('span', {}, el('i', { style: 'background:' + color }), name))) : '', box)
+}
+
+/** The chart and its table. One day alone is only its numbers. */
+export function daily(points, series, label, money) {
+  if (points.length === 1) {
+    return el('div', { class: 'numeros' }, ...series.map(([name], k) => tile(name, money ? money.format(points[0].values[k]) : points[0].values[k])))
+  }
+  return el('div', {}, chart(points, series, label, money),
+    el('details', {}, el('summary', {}, 'Ver em tabela'), table(['Dia', ...series.map(([name]) => name)],
       points.filter((p) => p.values.some(Boolean)).reverse().map((p) => [shortDay(p.day), ...(money ? p.values.map((value) => money.format(value)) : p.values)]))))
 }
 
